@@ -3,6 +3,7 @@ package com.wanderwildwood.garo.ui
 import android.net.Uri
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,6 +73,15 @@ fun VideoPlayer(uri: Uri, onClose: () -> Unit, headers: Map<String, String>? = n
         view?.let { position = it.currentPosition }
     }
     DisposableEffect(Unit) { onDispose { view?.stopPlayback() } }
+    // The volume keys turn the video's sound while it is open. Left to itself the phone takes
+    // them for the ringer whenever it does not see this sound as playing, which on the Kompakt
+    // was all the time.
+    val activity = LocalContext.current.findActivity()
+    DisposableEffect(activity) {
+        val before = activity?.volumeControlStream
+        activity?.volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        onDispose { if (before != null) activity?.volumeControlStream = before }
+    }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -167,3 +177,13 @@ fun VideoPlayer(uri: Uri, onClose: () -> Unit, headers: Map<String, String>? = n
 /** Width over height, or null while the player does not yet know the picture's size. */
 internal fun videoAspect(width: Int, height: Int): Float? =
     if (width > 0 && height > 0) width.toFloat() / height else null
+
+/** The activity under a Compose context, through any wrappers. */
+private fun android.content.Context.findActivity(): android.app.Activity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is android.app.Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
