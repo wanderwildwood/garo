@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.ByteBuffer
 import kotlin.math.max
 
 /**
@@ -35,6 +36,9 @@ class Decoder(private val resolver: ContentResolver, private val cacheDir: File)
     // network — on the tailnet over mobile data, that is the difference between instant and
     // seconds. Android may clear it when space runs short, which costs only a fetch.
     private val remoteDir = File(cacheDir, "immich").apply { mkdirs() }
+
+    /** The private album, whose pictures are read from its sealed files while it is unlocked. */
+    @Volatile var vault: PrivateAlbum? = null
 
     /** Set while signed in to Nextcloud: where its folders' pictures come from. */
     @Volatile var cloud: CloudFiles? = null
@@ -72,6 +76,7 @@ class Decoder(private val resolver: ContentResolver, private val cacheDir: File)
         val uri = picture.uri
         val key = "$px:$uri"
         thumbnails.get(key)?.let { return it }
+        picture.sealed?.let { return sealedThumbnail(it, key, px) }
         return withContext(io) {
             runCatching {
                 val remote = picture.remote
@@ -138,6 +143,51 @@ class Decoder(private val resolver: ContentResolver, private val cacheDir: File)
     fun cachedFull(picture: Picture): Bitmap? = full.get(picture.uri)
 
     /**
+     * A private picture's small copy, decrypted into memory and decoded from there; the whole
+     * picture when it has none. Kept only if the album is still unlocked once it is done.
+     */
+    private suspend fun sealedThumbnail(id: String, key: String, px: Int): Bitmap? {
+        val album = vault ?: return null
+        val generation = album.generation
+        return withContext(io) {
+            runCatching {
+                val bytes = album.thumbnail(id) ?: album.read(id)
+                decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), px)
+            }.getOrNull()?.takeIf { album.generation == generation && album.isOpen }?.also { thumbnails.put(key, it) }
+        }
+    }
+
+    /** A private picture at the viewer's size, decoded from its bytes in memory. */
+    private suspend fun sealedFull(picture: Picture, id: String, longSide: Int): Bitmap? {
+        val album = vault ?: return null
+        val generation = album.generation
+        val uri = picture.uri
+        return withContext(io) {
+            runCatching {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(album.read(id)))) { decoder, info, _ ->
+                    val w = info.size.width
+                    val h = info.size.height
+                    val longest = max(w, h)
+                    if (longest > longSide) {
+                        val scale = longSide.toFloat() / longest
+                        decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
+                    }
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            }.onFailure { failures.put(uri, it) }.getOrNull()
+                ?.takeIf { album.generation == generation && album.isOpen }
+                ?.also { full.put(uri, it); failures.remove(uri) }
+        }
+    }
+
+    /** Every private picture decoded so far, let go of when the album locks. */
+    fun forgetPrivate() {
+        thumbnails.snapshot().keys.filter { it.contains(":private://") }.forEach(thumbnails::remove)
+        full.snapshot().keys.filter { it.scheme == "private" }.forEach(full::remove)
+        failures.snapshot().keys.filter { it.scheme == "private" }.forEach(failures::remove)
+    }
+
+    /**
      * The picture at no more than [longSide] pixels along its longer edge — twice the panel is
      * enough to zoom into, where the camera's own twelve megapixels would cost fifty megabytes
      * apiece and show nothing more on sixteen greys.
@@ -145,6 +195,7 @@ class Decoder(private val resolver: ContentResolver, private val cacheDir: File)
     suspend fun full(picture: Picture, longSide: Int): Bitmap? {
         val uri = picture.uri
         full.get(uri)?.let { return it }
+        picture.sealed?.let { return sealedFull(picture, it, longSide) }
         return withContext(io) {
             runCatching {
                 // A video's still is the frame Android's own thumbnailer picks, asked for at the
@@ -206,7 +257,9 @@ class Decoder(private val resolver: ContentResolver, private val cacheDir: File)
      * memory, not its own. Pictures on a server have no original here: null.
      */
     suspend fun region(picture: Picture, area: android.graphics.Rect, scale: Float): Bitmap? {
-        if (picture.remote != null || picture.video) return null
+        // A private picture's sharper parts would mean decrypting it whole again for each: the
+        // screen-sized one is all it shows.
+        if (picture.remote != null || picture.video || picture.sealed != null) return null
         // A Nextcloud picture's original is in the cache once the viewer has shown it.
         val cached = picture.cloud?.let { File(cloudOriginals, Cloud.originalKey(it)).takeIf { f -> f.length() > 0 } ?: return null }
         return withContext(io) {
@@ -324,8 +377,10 @@ class Decoder(private val resolver: ContentResolver, private val cacheDir: File)
         }
     }
 
-    private fun decode(file: File, px: Int): Bitmap =
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
+    private fun decode(file: File, px: Int): Bitmap = decode(ImageDecoder.createSource(file), px)
+
+    private fun decode(source: ImageDecoder.Source, px: Int): Bitmap =
+        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             val longest = max(info.size.width, info.size.height)
             if (longest > px * 2) {
                 val scale = px * 2f / longest

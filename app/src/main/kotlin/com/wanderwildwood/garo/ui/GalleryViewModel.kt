@@ -35,6 +35,7 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import com.wanderwildwood.garo.media.Choices
 import com.wanderwildwood.garo.media.Decoder
+import com.wanderwildwood.garo.media.PrivateAlbum
 import com.wanderwildwood.garo.media.Folder
 import com.wanderwildwood.garo.media.FolderOrder
 import com.wanderwildwood.garo.media.Immich
@@ -178,6 +179,9 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app), NextcloudActio
         rootCard = app.getString(R.string.folder_root_card),
     )
     val decoder = Decoder(app.contentResolver, app.cacheDir)
+
+    /** The private album; its pictures are never in the index, so nothing else here sees them. */
+    val vault = PrivateAlbum(app).also { decoder.vault = it }
 
     private val _state = MutableStateFlow(
         GalleryState(

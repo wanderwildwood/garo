@@ -60,6 +60,8 @@ import com.wanderwildwood.garo.ui.Server
 import com.wanderwildwood.garo.ui.ReceiveByTapScreen
 import com.wanderwildwood.garo.ui.SettingsScreen
 import com.wanderwildwood.garo.ui.ViewerScreen
+import com.wanderwildwood.garo.ui.PrivateAlbumScreen
+import com.wanderwildwood.garo.ui.rememberMoveToPrivate
 import com.wanderwildwood.garo.ui.monochrome
 import com.wanderwildwood.garo.ui.openAppSettings
 import com.wanderwildwood.garo.ui.rememberAsk
@@ -274,12 +276,29 @@ private fun Gallery(
     // camera made belongs to the camera, and only the system's own question can give it up.
     // That makes it a dialog, which the house style otherwise avoids, but it is the phone's.
     var deleting by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    // A picture just sealed into the private album, by its name there, while the phone asks
+    // whether its original may go. Kept through a turn of the phone: an answer of no deletes it.
+    var sealedCopy by rememberSaveable { mutableStateOf<String?>(null) }
+    var privateNote by remember { mutableStateOf<Int?>(null) }
+    var toldAboutPrivate by remember { mutableStateOf(viewModel.vault.told) }
     val delete = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val gone = deleting
         deleting = emptyList()
-        if (result.resultCode == Activity.RESULT_OK && gone.isNotEmpty()) {
+        val deleted = result.resultCode == Activity.RESULT_OK
+        if (deleted && gone.isNotEmpty()) {
             viewModel.deleted(gone)
             marked = LongArray(0)
+        }
+        // A move to private: the private copy stays only if the original went, so there are never two.
+        sealedCopy?.let { id ->
+            sealedCopy = null
+            if (deleted) {
+                viewModel.vault.told = true
+                toldAboutPrivate = true
+                privateNote = R.string.private_moved
+            } else {
+                scope.launch(Dispatchers.IO) { viewModel.vault.remove(id) }
+            }
         }
     }
     // One question from the phone for all of them, however many.
@@ -288,6 +307,14 @@ private fun Gallery(
         val request = MediaStore.createDeleteRequest(context.contentResolver, uris)
         delete.launch(IntentSenderRequest.Builder(request.intentSender).build())
     }
+    val moveToPrivate = rememberMoveToPrivate(
+        vault = viewModel.vault,
+        onSealed = { picture, id ->
+            sealedCopy = id
+            askToDelete(listOf(picture.uri))
+        },
+        onNote = { privateNote = it },
+    )
 
     // A Nextcloud folder is made from its listing as last read, and stands in for one before that.
     val cloudPath = Cloud.pathOf(folderKey)
@@ -329,7 +356,7 @@ private fun Gallery(
     // one from before it, which would undo the search as soon as it succeeded.
     LaunchedEffect(folderKey, folder, state.reading) {
         val key = folderKey
-        if (key != null && key != Arrange.EVERYTHING && !state.reading && found && state.folders.none { it.key == key } && state.albums.none { it.key == key } &&
+        if (key != null && key != Arrange.EVERYTHING && key != Arrange.PRIVATE && !state.reading && found && state.folders.none { it.key == key } && state.albums.none { it.key == key } &&
             // A Nextcloud folder stays open until signing out takes it away.
             (Cloud.pathOf(key) == null || !state.cloud.on)
         ) {
@@ -369,6 +396,15 @@ private fun Gallery(
                 onReceive = if (android.nfc.NfcAdapter.getDefaultAdapter(context) != null) ({ receiving = true }) else null,
             )
         }
+
+        // Kept apart from everything above: its own lock, its own grid and viewer.
+        folderKey == Arrange.PRIVATE -> PrivateAlbumScreen(
+            vault = viewModel.vault,
+            decoder = viewModel.decoder,
+            perRow = perRow,
+            onBack = { folderKey = null },
+            onRestored = viewModel::refresh,
+        )
 
         folder != null && viewing != null -> {
             // The edited copy, in this folder (the viewer turns to it) or another (go there).
@@ -426,6 +462,10 @@ private fun Gallery(
                 },
                 justSaved = savedNote,
                 turnTo = savedCopy?.takeIf { id -> folder.pictures.any { it.id == id } },
+                onMoveToPrivate = if (folder.remote) null else moveToPrivate,
+                warnBeforeMove = !toldAboutPrivate,
+                note = privateNote,
+                onNoteSaid = { privateNote = null },
             ) }
         }
 
@@ -530,6 +570,11 @@ private fun Gallery(
                 state.cloud.on -> PullFrom.NEXTCLOUD
                 else -> PullFrom.IMMICH
             },
+            onOpenPrivate = {
+                folderKey = Arrange.PRIVATE
+                marked = LongArray(0)
+            },
+            privateHeld = remember(state.folders) { viewModel.vault.count() > 0 },
             onOpenCloud = { path ->
                 cloudFrom = path
                 if (Cloud.folderKey(path) != folderKey) gridList.requestScrollToItem(0)

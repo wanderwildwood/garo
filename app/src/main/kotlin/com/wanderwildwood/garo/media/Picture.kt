@@ -42,6 +42,8 @@ data class Picture(
     val duration: Long = 0L,
     /** A file in the signed-in Nextcloud, read from there rather than the phone. */
     val cloud: CloudItem? = null,
+    /** A private picture: its name in the app's own sealed store, read only while unlocked. */
+    val sealed: String? = null,
 ) {
     /** On a server, not the phone: nothing here to edit, delete or show in Files. */
     val onServer: Boolean get() = remote != null || cloud != null
@@ -52,6 +54,7 @@ data class Picture(
      */
     val uri: Uri by lazy {
         remote?.let { Uri.parse("immich://asset/$it") }
+            ?: sealed?.let { Uri.parse("private://picture/$it") }
             ?: cloud?.let { Uri.parse("nextcloud://file/" + Cloud.originalKey(it)) }
             ?: handed ?: ContentUris.withAppendedId(
             if (video) {

@@ -140,4 +140,7 @@ object Arrange {
 
     /** The key of the pile the camera opens; not a row in the list. */
     const val EVERYTHING = "everything"
+
+    /** The key of the private album, kept apart from the phone's index; no bucket id is a word. */
+    const val PRIVATE = "private"
 }

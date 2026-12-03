@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -77,6 +78,10 @@ fun FoldersScreen(
     pullFrom: PullFrom = PullFrom.IMMICH,
     /** A Nextcloud folder opened, by its path ("" for the top). */
     onOpenCloud: (String) -> Unit = {},
+    /** The private album's row, under the phone's folders; null where it is not offered. */
+    onOpenPrivate: (() -> Unit)? = null,
+    /** Whether the private album holds anything, so a phone with no other pictures still lists it. */
+    privateHeld: Boolean = false,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -108,11 +113,11 @@ fun FoldersScreen(
                     button = stringResource(R.string.folders_open_app_settings),
                     onClick = onAppSettings,
                 )
-                state.folders.isEmpty() && state.server == Server.NONE && !state.cloud.on ->
+                state.folders.isEmpty() && state.server == Server.NONE && !state.cloud.on && !(privateHeld && onOpenPrivate != null) ->
                     Explain(text = none ?: stringResource(R.string.folders_none))
                 else -> Column(Modifier.fillMaxSize()) {
                     PulledLine(pulled, pullFrom)
-                    FolderList(state, decoder, listState, onOpen, onHide, onPullAtTop, onOpenCloud)
+                    FolderList(state, decoder, listState, onOpen, onHide, onPullAtTop, onOpenCloud, onOpenPrivate)
                 }
             }
         }
@@ -133,6 +138,7 @@ private fun FolderList(
     onHide: ((Folder) -> Unit)?,
     onPullAtTop: (() -> Unit)?,
     onOpenCloud: (String) -> Unit,
+    onOpenPrivate: (() -> Unit)?,
 ) {
     val coverPx = with(LocalDensity.current) { COVER.roundToPx() }
     val withImmich = state.server != Server.NONE
@@ -161,6 +167,15 @@ private fun FolderList(
             Column {
                 FolderRow(it, decoder, coverPx, onOpen, onHide)
                 if (i < state.folders.lastIndex) DottedRule(start = COVER + 16.dp, end = 20.dp)
+            }
+        }
+        // Last of the phone's: it is on the phone, but none of its pictures are in the index.
+        if (onOpenPrivate != null) {
+            item(key = "private") {
+                Column {
+                    if (state.folders.isNotEmpty()) DottedRule(start = COVER + 16.dp, end = 20.dp)
+                    PrivateRow(onOpenPrivate)
+                }
             }
         }
 
@@ -259,6 +274,24 @@ private fun FolderRow(folder: Folder, decoder: Decoder, coverPx: Int, onOpen: (F
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (armed) FontWeight.Bold else null,
             )
+        }
+    }
+}
+
+/** The private album: a lock where a folder's cover would be, and no count until it is opened. */
+@Composable
+private fun PrivateRow(onOpen: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 10.dp),
+    ) {
+        Box(Modifier.size(COVER).border(1.dp, MaterialTheme.colorScheme.onSurface), contentAlignment = Alignment.Center) {
+            Icon(Icons.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(32.dp))
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            TextMMD(text = stringResource(R.string.private_title), style = MaterialTheme.typography.bodyLarge)
+            TextMMD(text = stringResource(R.string.private_locked), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

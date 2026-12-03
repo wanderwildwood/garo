@@ -441,4 +441,24 @@
     <string name="settings_dark">Dark mode</string>
     <string name="page_arrow_previous">Previous page</string>
     <string name="page_arrow_next">Next page</string>
+    <!-- The private album: pictures moved out of the phone's storage, opened with the screen lock. -->
+    <string name="private_title">Private</string>
+    <string name="private_locked">Locked</string>
+    <string name="private_unlock">Unlock</string>
+    <string name="private_unlock_title">Private pictures</string>
+    <string name="private_locked_explain">Private pictures open with the phone\'s screen lock.</string>
+    <string name="private_empty">Nothing here yet. A picture moves here from its own page, with the lock button. Private pictures are kept only in this app: uninstalling Pictures deletes them.</string>
+    <string name="private_uninstall_line">Kept only in this app: uninstalling Pictures deletes them.</string>
+    <string name="private_need_screen_lock">Private pictures open with the phone\'s screen lock, and this phone has none. Set a PIN, pattern or password in the phone\'s settings first.</string>
+    <string name="private_need_screen_lock_short">Set a screen lock in the phone\'s settings first.</string>
+    <string name="private_lost">The phone\'s screen lock was turned off after these pictures were put here, and Android let go of the key that opens them. They cannot be opened again.</string>
+    <string name="private_lost_short">The private pictures can no longer be opened.</string>
+    <string name="private_move">Move to private</string>
+    <string name="private_move_armed">Move to private — uninstalling Pictures deletes private pictures; tap again</string>
+    <string name="private_moved">Moved to Private</string>
+    <string name="private_move_failed">This picture could not be moved. It is where it was.</string>
+    <string name="private_move_back">Move back</string>
+    <string name="private_moved_back">Moved back to the phone</string>
+    <string name="private_move_back_failed">This picture could not be moved back. It is still here.</string>
+    <string name="private_delete_armed">Delete for good — tap again</string>
 </resources>

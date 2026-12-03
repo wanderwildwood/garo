@@ -69,6 +69,8 @@ fun GridScreen(
     /** A Nextcloud folder's own folders, listed above its pictures. */
     subfolders: List<CloudItem> = emptyList(),
     onSubfolder: (CloudItem) -> Unit = {},
+    /** A short line above the pictures that stays: the private album's word on uninstalling. */
+    line: String? = null,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -87,6 +89,13 @@ fun GridScreen(
         }
         Column(Modifier.fillMaxSize().padding(padding)) {
         PulledLine(pulled, pullFrom)
+        if (line != null) {
+            TextMMD(
+                text = line,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Asked for at the size it is drawn, so the phone hands back a thumbnail that
             // fills the square without being stretched up from a smaller one.

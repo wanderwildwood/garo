@@ -135,6 +135,15 @@ fun ViewerScreen(
     justSaved: Boolean = false,
     /** The index's id of an edited copy saved into this folder: shown once the folder has it. */
     turnTo: Long? = null,
+    /** Moving a picture on the phone into the private album; null where it is not offered. */
+    onMoveToPrivate: ((Picture) -> Unit)? = null,
+    /** Before the first move: the move asks once, saying that uninstalling deletes private pictures. */
+    warnBeforeMove: Boolean = false,
+    /** Set inside the private album: its own few actions take the place of the usual ones. */
+    sealed: SealedActions? = null,
+    /** Something to say at the foot from outside the viewer, said once and then [onNoteSaid]. */
+    note: Int? = null,
+    onNoteSaid: () -> Unit = {},
 ) {
     if (pictures.isEmpty()) {
         LaunchedEffect(Unit) { onBack() }
@@ -165,6 +174,16 @@ fun ViewerScreen(
             notice = null
         }
     }
+    LaunchedEffect(note) {
+        if (note != null) {
+            notice = note
+            onNoteSaid()
+        }
+    }
+    // The two questions asked by a second tap: moving to private the first time, and deleting a
+    // private picture for good. What they ask is said at the foot; turning the page lets it go.
+    val armedSlot = rememberArmedKey<Int>(picture.uri)
+    val armedAction = armedSlot.value
     var editOpened by rememberSaveable { mutableStateOf(0L) }
     val edit = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val saved = result.data?.data
@@ -298,7 +317,15 @@ fun ViewerScreen(
 
     // What can be done with the picture on show: the bar's icons upright, a column of words
     // beside the picture when the phone is turned.
-    val actions = buildList {
+    val actions = if (sealed != null) buildList {
+        // In the private album: no Share and no Edit, which would hand the picture to other apps
+        // or write a copy outside the album.
+        add(ViewerAction(Icons.Info, R.string.viewer_cd_info, R.string.viewer_cd_info) { infoOpen = true })
+        add(ViewerAction(Icons.Unlocked, R.string.private_move_back, R.string.private_move_back) { sealed.onMoveBack(picture) })
+        add(ViewerAction(Icons.Delete, R.string.viewer_cd_delete, R.string.viewer_cd_delete) {
+            armedSlot.press(R.string.private_delete_armed) { sealed.onDelete(picture) }
+        })
+    } else buildList {
         add(ViewerAction(Icons.Info, R.string.viewer_cd_info, R.string.viewer_cd_info) { infoOpen = true })
         // Pictures only, and only those on the phone: the edited copy is saved where the reader chooses.
         if (!picture.onServer && !picture.video) add(ViewerAction(Icons.Edit, R.string.viewer_cd_edit, R.string.viewer_cd_edit) {
@@ -320,6 +347,12 @@ fun ViewerScreen(
             // ways; any other goes straight to the apps.
             add(ViewerAction(Icons.Share, R.string.viewer_cd_share, R.string.viewer_cd_share) {
                 if (canTap && !picture.video) choosing = true else shareWithApp()
+            })
+        }
+        // Pictures on the phone only: not a video, not one on a server, not one another app handed over.
+        if (onMoveToPrivate != null && !picture.onServer && !picture.video && picture.handed == null) {
+            add(ViewerAction(Icons.Lock, R.string.private_move, R.string.private_move) {
+                if (warnBeforeMove) armedSlot.press(R.string.private_move_armed) { onMoveToPrivate(picture) } else onMoveToPrivate(picture)
             })
         }
         if (canDelete && !picture.onServer) {
@@ -437,7 +470,7 @@ fun ViewerScreen(
         }
     }
 
-    val foot = if (fetching != null) R.string.cloud_fetching else notice
+    val foot = armedAction ?: if (fetching != null) R.string.cloud_fetching else notice
     if (foot != null) {
         Box(Modifier.fillMaxSize()) {
             TextMMD(

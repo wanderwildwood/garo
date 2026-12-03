@@ -40,7 +40,8 @@ fun InfoDialog(picture: Picture, onDismiss: () -> Unit) {
 
     // The camera's make and model sit inside the file, not in the index, so it is opened to read them.
     val camera by produceState(picture.camera, picture.uri) {
-        if (picture.onServer) return@produceState
+        // A private picture's file is sealed; there is nothing in it to read without the album.
+        if (picture.onServer || picture.sealed != null) return@produceState
         value = withContext(Dispatchers.IO) {
             runCatching {
                 context.contentResolver.openInputStream(picture.uri)?.use { stream ->

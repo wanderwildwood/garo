@@ -77,7 +77,8 @@
     </queries>
 
     <!-- No backup: the Immich key is the one thing kept here worth anything, and a copy of it in
-         a phone backup is a copy of the key to every picture on the server. -->
+         a phone backup is a copy of the key to every picture on the server. The private album
+         (files/private) never leaves the phone either: no_backup.xml leaves out every file. -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/no_backup"
