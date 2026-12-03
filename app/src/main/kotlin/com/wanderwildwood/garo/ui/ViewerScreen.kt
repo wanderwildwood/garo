@@ -13,7 +13,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.platform.LocalConfiguration
 import com.mudita.mmd.components.buttons.OutlinedButtonMMD
 import android.content.ClipData
-import android.content.ContentUris
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
@@ -130,6 +129,12 @@ fun ViewerScreen(
     onTitle: (() -> Unit)? = null,
     /** A copy of a Nextcloud picture saved to the phone. */
     onSaved: () -> Unit = {},
+    /** An edited copy saved where the reader chose, with when the editor was opened: the app turns to it. */
+    onEdited: (Uri, Long) -> Unit = { _, _ -> },
+    /** Opened on an edited copy just saved: the foot says so until the next press. */
+    justSaved: Boolean = false,
+    /** The index's id of an edited copy saved into this folder: shown once the folder has it. */
+    turnTo: Long? = null,
 ) {
     if (pictures.isEmpty()) {
         LaunchedEffect(Unit) { onBack() }
@@ -141,6 +146,7 @@ fun ViewerScreen(
     var chosenId by rememberSaveable { mutableStateOf(pictures.getOrNull(startIndex)?.id) }
     // A picture just saved from the editor, to be shown as soon as the folder has it.
     var savedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(turnTo) { if (turnTo != null) savedId = turnTo }
     val ids = remember(pictures) { pictures.map { it.id } }
     val index = Viewing.index(ids, savedId, chosenId, chosen)
     val picture = pictures[index]
@@ -152,18 +158,19 @@ fun ViewerScreen(
     }
     // What a save or a share did, in words at the foot, until the next press: on this panel a
     // message on a timer could be gone before it had been read.
-    var notice by remember { mutableStateOf<Int?>(null) }
+    var notice by remember { mutableStateOf<Int?>(if (justSaved) R.string.edit_saved else null) }
     LaunchedEffect(notice) {
         if (notice != null) {
             NextPress.await()
             notice = null
         }
     }
+    var editOpened by rememberSaveable { mutableStateOf(0L) }
     val edit = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val saved = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && saved != null) {
-            savedId = runCatching { ContentUris.parseId(saved) }.getOrNull()?.takeIf { it >= 0 }
             notice = R.string.edit_saved
+            onEdited(saved, editOpened)
         }
     }
 
@@ -295,7 +302,8 @@ fun ViewerScreen(
         add(ViewerAction(Icons.Info, R.string.viewer_cd_info, R.string.viewer_cd_info) { infoOpen = true })
         // Pictures only, and only those on the phone: the edited copy is saved where the reader chooses.
         if (!picture.onServer && !picture.video) add(ViewerAction(Icons.Edit, R.string.viewer_cd_edit, R.string.viewer_cd_edit) {
-            // For a result: the saved picture comes back, and the viewer turns to it.
+            // For a result: the saved picture comes back, and the app turns to it.
+            editOpened = System.currentTimeMillis()
             edit.launch(
                 Intent(context, com.wanderwildwood.garo.EditActivity::class.java)
                     .setData(picture.uri)

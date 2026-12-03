@@ -179,7 +179,7 @@ fun EditScreen(uri: Uri, onSaved: (Uri) -> Unit, onCancel: () -> Unit) {
         if (saving) return
         saving = true
         pickedPng = Keep.isPng(resolver, uri)
-        val ask = SaveAs.Ask(Keep.suggestedName(resolver, uri), if (pickedPng) "image/png" else "image/jpeg")
+        val ask = SaveAs.Ask(Keep.suggestedName(resolver, uri), if (pickedPng) "image/png" else "image/jpeg", SaveAs.folderOf(context, uri))
         if (runCatching { chooseWhere.launch(ask) }.isFailure) saving = false
     }
 

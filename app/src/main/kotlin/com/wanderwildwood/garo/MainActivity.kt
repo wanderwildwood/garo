@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +43,10 @@ import com.wanderwildwood.garo.cloud.Cloud
 import com.wanderwildwood.garo.media.Arrange
 import com.wanderwildwood.garo.media.MediaIndex
 import com.wanderwildwood.garo.media.Picture
+import com.wanderwildwood.garo.media.SavedCopy
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import com.wanderwildwood.garo.media.Settings
 import com.wanderwildwood.garo.ui.Access
 import com.wanderwildwood.garo.ui.FoldersScreen
@@ -208,6 +214,11 @@ private fun Gallery(
     var marked by rememberSaveable { mutableStateOf(LongArray(0)) }
     // The Nextcloud folder browsing started from: back walks up the folders to it, then out.
     var cloudFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    // An edited copy just saved, by its id in the index, to be turned to once the index has it,
+    // in whatever folder the reader saved it to; and whether the viewer should say it was saved.
+    var savedCopy by rememberSaveable { mutableStateOf<Long?>(null) }
+    var savedNote by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val markedSet = remember(marked) { marked.toSet() }
 
     // A backup is a copy of each picture as taken, the place it was taken included, which
@@ -360,8 +371,25 @@ private fun Gallery(
         }
 
         folder != null && viewing != null -> {
+            // The edited copy, in this folder (the viewer turns to it) or another (go there).
+            LaunchedEffect(savedCopy, state.folders) {
+                val id = savedCopy ?: return@LaunchedEffect
+                if (folder.pictures.any { it.id == id }) return@LaunchedEffect
+                for (f in state.folders.filter { it.key != Arrange.ALL && it.key != Arrange.EVERYTHING }) {
+                    val i = f.pictures.indexOfFirst { it.id == id }
+                    if (i >= 0) {
+                        folderKey = f.key
+                        viewing = i
+                        savedNote = true
+                        savedCopy = null
+                        return@LaunchedEffect
+                    }
+                }
+            }
             // Back in the grid with the row holding that picture in view.
             val toGrid: () -> Unit = {
+                savedNote = false
+                savedCopy = null
                 viewing?.let { i ->
                     val row = i / perRow + rowsAbove
                     val shown = gridList.layoutInfo.visibleItemsInfo.map { it.index }
@@ -371,7 +399,8 @@ private fun Gallery(
             }
             val closeViewer: () -> Unit = { if (lookFor != null && !browsing) onLeave() else toGrid() }
             BackHandler(onBack = closeViewer)
-            ViewerScreen(
+            // A folder of its own each: going to another folder for a saved copy starts there afresh.
+            key(folder.key) { ViewerScreen(
                 pictures = folder.pictures,
                 startIndex = viewing ?: 0,
                 decoder = viewModel.decoder,
@@ -385,7 +414,19 @@ private fun Gallery(
                 },
                 // A copy saved from Nextcloud is a new picture on the phone: read the index again.
                 onSaved = viewModel::refresh,
-            )
+                // An edited copy: find it in the index, read the index again, and turn to it.
+                onEdited = { saved, since ->
+                    scope.launch {
+                        val id = withContext(Dispatchers.IO) { SavedCopy.find(context, saved, since) }
+                        if (id != null) {
+                            savedCopy = id
+                            viewModel.refresh()
+                        }
+                    }
+                },
+                justSaved = savedNote,
+                turnTo = savedCopy?.takeIf { id -> folder.pictures.any { it.id == id } },
+            ) }
         }
 
         folder != null -> {
