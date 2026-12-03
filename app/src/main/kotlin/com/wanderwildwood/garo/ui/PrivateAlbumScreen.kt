@@ -1,11 +1,11 @@
 package com.wanderwildwood.garo.ui
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.CancellationSignal
-import android.content.Context
-import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -33,6 +33,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mudita.mmd.components.text.TextMMD
 import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
+import com.wanderwildwood.garo.MainActivity
 import com.wanderwildwood.garo.R
 import com.wanderwildwood.garo.media.Arrange
 import com.wanderwildwood.garo.media.Decoder
@@ -220,6 +221,7 @@ fun rememberUnlock(vault: PrivateAlbum): ((Unlocked) -> Unit) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val title = stringResource(R.string.private_unlock_title)
+    val hold: (Boolean) -> Unit = { held -> (context.findActivity() as? MainActivity)?.holdTurning(held) }
     return remember(vault, title, context) {
         { done ->
             scope.launch {
@@ -231,6 +233,7 @@ fun rememberUnlock(vault: PrivateAlbum): ((Unlocked) -> Unit) -> Unit {
                     is PrivateAlbum.Opening.Ask -> {
                         val callback = object : BiometricPrompt.AuthenticationCallback() {
                             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                hold(false)
                                 scope.launch {
                                     val opened = withContext(Dispatchers.IO) { runCatching { vault.finish(opening) }.onFailure(::logged).isSuccess }
                                     done(if (opened) Unlocked.OPEN else Unlocked.FAILED)
@@ -238,9 +241,13 @@ fun rememberUnlock(vault: PrivateAlbum): ((Unlocked) -> Unit) -> Unit {
                             }
 
                             override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                                hold(false)
                                 done(Unlocked.REFUSED)
                             }
                         }
+                        // Turning the phone while the passcode is typed must not rebuild the screen
+                        // under the prompt: its answer would come back to nobody, and the move be lost.
+                        hold(true)
                         val asked = runCatching {
                             BiometricPrompt.Builder(context)
                                 .setTitle(title)
@@ -249,7 +256,10 @@ fun rememberUnlock(vault: PrivateAlbum): ((Unlocked) -> Unit) -> Unit {
                                 .build()
                                 .authenticate(BiometricPrompt.CryptoObject(opening.cipher), CancellationSignal(), context.mainExecutor, callback)
                         }.onFailure(::logged).isSuccess
-                        if (!asked) done(Unlocked.FAILED)
+                        if (!asked) {
+                            hold(false)
+                            done(Unlocked.FAILED)
+                        }
                     }
                 }
             }

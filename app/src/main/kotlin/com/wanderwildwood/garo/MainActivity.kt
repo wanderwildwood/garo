@@ -82,6 +82,12 @@ class MainActivity : ComponentActivity() {
 
     private val turner = TurnWithPhone(this)
 
+    /**
+     * Keeps the screen as it is while Android's own prompt is over it: a turn builds the window
+     * again, and the prompt's answer then comes back to a screen that no longer waits for it.
+     */
+    fun holdTurning(held: Boolean) = turner.hold(held)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         turner.set(Settings(this).read().turnWithPhone)
