@@ -35,6 +35,13 @@
       Both go over the local Wi-Fi only, to a private address (see tap/Receive.kt).
     -->
     <uses-permission android:name="android.permission.NFC" />
+
+    <!--
+      The private album: Android's own prompt for the screen lock (BiometricPrompt), which the
+      album's key opens with. Only the PIN, pattern or password is asked for, never a finger or
+      a face. A normal permission, granted at install; nothing is asked.
+    -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
 
     <!-- Android 11 and later hide other apps unless asked for by what they do: Files, to show a

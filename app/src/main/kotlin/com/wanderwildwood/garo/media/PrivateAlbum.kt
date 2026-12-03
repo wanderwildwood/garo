@@ -11,7 +11,6 @@ import android.provider.MediaStore
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.security.keystore.UserNotAuthenticatedException
 import java.io.File
 import java.nio.ByteBuffer
 import java.security.KeyStore
@@ -30,10 +29,10 @@ import kotlin.math.max
  * deletes them with the rest of its data.
  *
  * Each picture is sealed with the album's key, AES-256-GCM. That key is itself sealed by one in
- * the phone's keystore which only works for a few minutes after the screen lock has been entered.
- * The album's key is opened once when the album is unlocked and held in memory until it locks
- * again, so turning through the pictures costs no trip to the keystore each; the keystore's
- * own key never leaves it. Decrypted pictures are only ever held in memory, never written out.
+ * the phone's keystore which works only for the one use the screen lock has just been entered
+ * for. The album's key is opened once when the album is unlocked and held in memory until it
+ * locks again, so turning through the pictures costs no trip to the keystore each; the
+ * keystore's own key never leaves it. Decrypted pictures are only ever held in memory, never written out.
  */
 class PrivateAlbum(private val context: Context) {
 
@@ -49,14 +48,18 @@ class PrivateAlbum(private val context: Context) {
 
     val isOpen: Boolean get() = key != null
 
-    enum class Opening {
-        OPEN,
-        /** The screen lock has to be entered first. */
-        ASK,
+    /** Where unlocking stands; see [begin]. */
+    sealed interface Opening {
+        data object Open : Opening
         /** The phone has no screen lock: there is nothing to unlock with. */
-        NO_SCREEN_LOCK,
+        data object NoScreenLock : Opening
         /** The screen lock was taken off since, and Android threw the keystore's key away with it. */
-        LOST,
+        data object Lost : Opening
+        /**
+         * The screen lock is to be asked for with [cipher], which it unlocks for this one use,
+         * and then [finish] called. [sealed] is the album's key to open; null when it is being made.
+         */
+        class Ask internal constructor(val cipher: Cipher, internal val sealed: ByteArray?) : Opening
     }
 
     fun hasScreenLock(): Boolean = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
@@ -64,25 +67,73 @@ class PrivateAlbum(private val context: Context) {
     /** How many pictures are in the album, read from the names alone: no key needed. */
     fun count(): Int = pictureFiles().size
 
-    /** Opens the album's key, making it the first time; ASK when the screen lock is wanted first. */
+    /**
+     * The first half of unlocking: a cipher from the keystore, ready to open the album's key (or
+     * to seal a new one, the first time), which works only once the screen lock has been entered
+     * for it. Per use, not for a while after: a time window trusts the phone's clocks to agree,
+     * and after a long sleep a Kompakt's do not.
+     */
     @Synchronized
-    fun open(): Opening {
-        if (key != null) return Opening.OPEN
-        if (!hasScreenLock()) return Opening.NO_SCREEN_LOCK
+    fun begin(): Opening {
+        if (key != null) return Opening.Open
+        if (!hasScreenLock()) return Opening.NoScreenLock
         return try {
-            key = if (keyFile.exists()) readKey() else makeKey()
-            if (key == null) Opening.LOST else Opening.OPEN
-        } catch (_: UserNotAuthenticatedException) {
-            Opening.ASK
+            ask()
         } catch (_: KeyPermanentlyInvalidatedException) {
             // No pictures yet: nothing lost, start again. Otherwise they cannot be opened now.
-            if (count() == 0) {
-                keyFile.delete()
-                runCatching { keyStore().deleteEntry(ALIAS) }
-                Opening.ASK
-            } else {
-                Opening.LOST
-            }
+            if (count() > 0) return Opening.Lost
+            keyFile.delete()
+            ask()
+        }
+    }
+
+    private fun ask(): Opening {
+        val store = keyStore()
+        val sealer = store.getKey(ALIAS, null) as? SecretKey
+        if (keyFile.exists() && sealer != null) {
+            val framed = Sealed.unframe(keyFile.readBytes())
+            val cipher = Cipher.getInstance(TRANSFORM)
+            cipher.init(Cipher.DECRYPT_MODE, sealer, GCMParameterSpec(Sealed.TAG_BITS, framed.nonce))
+            return Opening.Ask(cipher, framed.body)
+        }
+        // A key gone while pictures remain: those pictures are lost, and a new key would only hide it.
+        if (count() > 0) return Opening.Lost
+        // Starting afresh: a new key in the keystore as well, made the way it is made now.
+        keyFile.delete()
+        runCatching { store.deleteEntry(ALIAS) }
+        val fresh = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).run {
+            init(
+                KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .setUserAuthenticationRequired(true)
+                    // 0: the screen lock is asked for each use of the key, which is once an unlock.
+                    .setUserAuthenticationParameters(0, KeyProperties.AUTH_DEVICE_CREDENTIAL)
+                    .build(),
+            )
+            generateKey()
+        }
+        val cipher = Cipher.getInstance(TRANSFORM)
+        // The keystore picks the nonce itself.
+        cipher.init(Cipher.ENCRYPT_MODE, fresh)
+        return Opening.Ask(cipher, null)
+    }
+
+    /** The second half: the screen lock has been entered for [ask]'s cipher. Opens (or makes) the album's key. */
+    @Synchronized
+    fun finish(ask: Opening.Ask) {
+        val cipher = ask.cipher
+        cipher.updateAAD(Sealed.aad(Sealed.KEY, ALIAS))
+        val body = ask.sealed
+        key = if (body != null) {
+            cipher.doFinal(body)
+        } else {
+            val fresh = ByteArray(32).also(random::nextBytes)
+            val sealed = Sealed.frame(Sealed.KEY, cipher.iv, cipher.doFinal(fresh))
+            dir.mkdirs()
+            writeWhole(keyFile, sealed)
+            fresh
         }
     }
 
@@ -95,43 +146,6 @@ class PrivateAlbum(private val context: Context) {
     }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-
-    private fun readKey(): ByteArray? {
-        val sealer = keyStore().getKey(ALIAS, null) as? SecretKey ?: return null
-        val framed = Sealed.unframe(keyFile.readBytes())
-        val cipher = Cipher.getInstance(TRANSFORM)
-        cipher.init(Cipher.DECRYPT_MODE, sealer, GCMParameterSpec(Sealed.TAG_BITS, framed.nonce))
-        cipher.updateAAD(Sealed.aad(Sealed.KEY, ALIAS))
-        return cipher.doFinal(framed.body)
-    }
-
-    private fun makeKey(): ByteArray? {
-        // A key file gone while pictures remain: those pictures are lost, and a new key would
-        // only hide it.
-        if (count() > 0) return null
-        val store = keyStore()
-        val sealer = store.getKey(ALIAS, null) as? SecretKey ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).run {
-            init(
-                KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .setUserAuthenticationRequired(true)
-                    .setUserAuthenticationParameters(AUTH_SECONDS, KeyProperties.AUTH_DEVICE_CREDENTIAL)
-                    .build(),
-            )
-            generateKey()
-        }
-        val fresh = ByteArray(32).also(random::nextBytes)
-        val cipher = Cipher.getInstance(TRANSFORM)
-        // The keystore picks the nonce itself.
-        cipher.init(Cipher.ENCRYPT_MODE, sealer)
-        cipher.updateAAD(Sealed.aad(Sealed.KEY, ALIAS))
-        val sealed = Sealed.frame(Sealed.KEY, cipher.iv, cipher.doFinal(fresh))
-        dir.mkdirs()
-        writeWhole(keyFile, sealed)
-        return fresh
-    }
 
     private fun need(): ByteArray = key ?: throw IllegalStateException("locked")
 
@@ -289,8 +303,6 @@ class PrivateAlbum(private val context: Context) {
         const val KEYSTORE = "AndroidKeyStore"
         const val ALIAS = "garo-private"
         const val TRANSFORM = "AES/GCM/NoPadding"
-        /** How long the screen lock, once entered, lets the keystore's key work. */
-        const val AUTH_SECONDS = 300
         const val PICTURE = ".pic"
         const val INFO = ".info"
         const val THUMBNAIL_PX = 360

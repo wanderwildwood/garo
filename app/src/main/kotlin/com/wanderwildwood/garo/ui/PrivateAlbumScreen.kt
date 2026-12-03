@@ -1,13 +1,13 @@
 package com.wanderwildwood.garo.ui
 
 import android.app.Activity
-import android.app.KeyguardManager
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.CancellationSignal
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -88,28 +88,25 @@ fun PrivateAlbumScreen(
         pictures = withContext(Dispatchers.IO) { vault.pictures(label) }
     }
 
-    fun openWithKey() {
+    val unlock = rememberUnlock(vault)
+    fun askLock() = unlock { result ->
         scope.launch {
-            shut = when (withContext(Dispatchers.IO) { vault.open() }) {
-                PrivateAlbum.Opening.OPEN -> {
-                    reload()
-                    Shut.OPEN
-                }
-                PrivateAlbum.Opening.ASK -> Shut.LOCKED
-                PrivateAlbum.Opening.NO_SCREEN_LOCK -> Shut.NO_SCREEN_LOCK
-                PrivateAlbum.Opening.LOST -> Shut.LOST
+            if (result == Unlocked.OPEN) reload()
+            shut = when (result) {
+                Unlocked.OPEN -> Shut.OPEN
+                Unlocked.NO_SCREEN_LOCK -> Shut.NO_SCREEN_LOCK
+                Unlocked.LOST -> Shut.LOST
+                Unlocked.REFUSED, Unlocked.FAILED -> Shut.LOCKED
             }
         }
     }
 
-    val askLock = rememberScreenLock { entered -> if (entered) openWithKey() else shut = Shut.LOCKED }
-
-    // Every way in asks for the screen lock, even inside the keystore's few minutes: the album
-    // is locked whenever it is not on screen.
+    // Every way in asks for the screen lock, even when a move has just opened the key: the
+    // album is locked whenever it is not on screen.
     LaunchedEffect(Unit) {
         if (shut == Shut.ASKING) {
-            vault.lock()
-            if (!askLock()) shut = Shut.LOCKED
+            lockNow()
+            askLock()
         }
     }
 
@@ -210,31 +207,61 @@ fun PrivateAlbumScreen(
     }
 }
 
+/** How an unlock ended. */
+enum class Unlocked { OPEN, REFUSED, NO_SCREEN_LOCK, LOST, FAILED }
+
 /**
- * The phone's own screen lock, asked for on its own screen. The answer comes to [onAnswer]: true
- * once it has been entered. The function returned asks, and says false if it could not.
+ * Unlocking the album: the phone's own screen lock, asked for by Android's prompt with the
+ * keystore's cipher in hand, so that entering it unlocks the key for that one use. The album's
+ * key is opened with it and held until the album locks again. Already open: nothing is asked.
  */
 @Composable
-fun rememberScreenLock(onAnswer: (Boolean) -> Unit): () -> Boolean {
+fun rememberUnlock(vault: PrivateAlbum): ((Unlocked) -> Unit) -> Unit {
     val context = LocalContext.current
-    val answer by rememberUpdatedState(onAnswer)
+    val scope = rememberCoroutineScope()
     val title = stringResource(R.string.private_unlock_title)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        answer(it.resultCode == Activity.RESULT_OK)
-    }
-    return remember(launcher, title) {
-        {
-            @Suppress("DEPRECATION") // BiometricPrompt would be a new library for this one screen.
-            val intent = context.getSystemService(KeyguardManager::class.java)?.createConfirmDeviceCredentialIntent(title, null)
-            intent != null && runCatching { launcher.launch(intent) }.isSuccess
+    return remember(vault, title, context) {
+        { done ->
+            scope.launch {
+                when (val opening = withContext(Dispatchers.IO) { runCatching { vault.begin() }.onFailure(::logged).getOrNull() }) {
+                    null -> done(Unlocked.FAILED)
+                    PrivateAlbum.Opening.Open -> done(Unlocked.OPEN)
+                    PrivateAlbum.Opening.NoScreenLock -> done(Unlocked.NO_SCREEN_LOCK)
+                    PrivateAlbum.Opening.Lost -> done(Unlocked.LOST)
+                    is PrivateAlbum.Opening.Ask -> {
+                        val callback = object : BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                scope.launch {
+                                    val opened = withContext(Dispatchers.IO) { runCatching { vault.finish(opening) }.onFailure(::logged).isSuccess }
+                                    done(if (opened) Unlocked.OPEN else Unlocked.FAILED)
+                                }
+                            }
+
+                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                                done(Unlocked.REFUSED)
+                            }
+                        }
+                        val asked = runCatching {
+                            BiometricPrompt.Builder(context)
+                                .setTitle(title)
+                                // The screen lock alone, and no Cancel button of its own: Back cancels.
+                                .setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                                .build()
+                                .authenticate(BiometricPrompt.CryptoObject(opening.cipher), CancellationSignal(), context.mainExecutor, callback)
+                        }.onFailure(::logged).isSuccess
+                        if (!asked) done(Unlocked.FAILED)
+                    }
+                }
+            }
         }
     }
 }
 
 /**
- * Moving a picture on the phone into the private album, from the viewer. Asks for the screen
- * lock when the keystore wants it, seals the picture and checks it, then hands it to [onSealed]
- * for the phone to be asked to delete the original. Anything that went wrong goes to [onNote].
+ * Moving a picture on the phone into the private album, from the viewer. Unlocks the album when
+ * it is locked (once: further moves go straight on until it locks again), seals the picture and
+ * checks it, then hands it to [onSealed] for the phone to be asked to delete the original.
+ * Anything that went wrong goes to [onNote].
  */
 @Composable
 fun rememberMoveToPrivate(
@@ -244,53 +271,34 @@ fun rememberMoveToPrivate(
 ): (Picture) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var waiting by remember { mutableStateOf<Picture?>(null) }
-    // The picture to try again once the screen lock has been entered.
-    var retry by remember { mutableStateOf<Picture?>(null) }
     val sealed by rememberUpdatedState(onSealed)
     val note by rememberUpdatedState(onNote)
-    val ask = rememberScreenLock { entered ->
-        val picture = waiting
-        waiting = null
-        if (entered) retry = picture
-    }
+    val unlock = rememberUnlock(vault)
 
-    // Asked: true once the screen lock has been asked for this picture, so a refusal is not asked again.
-    fun move(picture: Picture, asked: Boolean) {
+    fun seal(picture: Picture) {
         scope.launch {
-            when (withContext(Dispatchers.IO) { vault.open() }) {
-                PrivateAlbum.Opening.OPEN -> {
-                    val id = withContext(Dispatchers.IO) {
-                        // Outside the album its key is held only for this one move.
-                        try {
-                            runCatching { vault.seal(context.contentResolver, picture) }.getOrNull()
-                        } finally {
-                            vault.lock()
-                        }
-                    }
-                    if (id != null) sealed(picture, id) else note(R.string.private_move_failed)
-                }
-                PrivateAlbum.Opening.ASK -> if (asked) {
-                    note(R.string.private_move_failed)
-                } else {
-                    waiting = picture
-                    if (!ask()) {
-                        waiting = null
-                        note(R.string.private_move_failed)
-                    }
-                }
-                PrivateAlbum.Opening.NO_SCREEN_LOCK -> note(R.string.private_need_screen_lock_short)
-                PrivateAlbum.Opening.LOST -> note(R.string.private_lost_short)
+            val id = withContext(Dispatchers.IO) { runCatching { vault.seal(context.contentResolver, picture) }.onFailure { logged(it, withMessage = false) }.getOrNull() }
+            if (id != null) sealed(picture, id) else note(R.string.private_move_failed)
+        }
+    }
+    return { picture ->
+        unlock { result ->
+            when (result) {
+                Unlocked.OPEN -> seal(picture)
+                // Backed out of the prompt: nothing to say, nothing moved.
+                Unlocked.REFUSED -> Unit
+                Unlocked.NO_SCREEN_LOCK -> note(R.string.private_need_screen_lock_short)
+                Unlocked.LOST -> note(R.string.private_lost_short)
+                Unlocked.FAILED -> note(R.string.private_move_failed)
             }
         }
     }
+}
 
-    LaunchedEffect(retry) {
-        val picture = retry ?: return@LaunchedEffect
-        retry = null
-        move(picture, asked = true)
-    }
-    return { picture -> move(picture, asked = false) }
+// Why an unlock or a move failed, for a bug report read with adb. A move's failure says only its
+// kind: its message could carry the picture's path.
+private fun logged(e: Throwable, withMessage: Boolean = true) {
+    android.util.Log.w("Private", e.javaClass.name + if (withMessage) ": " + e.message else "")
 }
 
 /** No screenshots and a blank card in Recents while this is on screen; as before once it is left. */

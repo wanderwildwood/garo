@@ -141,6 +141,12 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         stopHearingHome?.invoke()
         stopHearingHome = null
+        // Behind another app or the screen off: the private album's key, opened by a move from
+        // the viewer, is let go of with everything decoded from it.
+        ViewModelProvider(this)[GalleryViewModel::class.java].let {
+            it.vault.lock()
+            it.decoder.forgetPrivate()
+        }
         super.onStop()
     }
 
