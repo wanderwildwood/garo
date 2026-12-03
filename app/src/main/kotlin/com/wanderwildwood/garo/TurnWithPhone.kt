@@ -67,11 +67,6 @@ class TurnWithPhone(private val activity: Activity) {
         update()
     }
 
-    /** [held] alone, the turn setting kept: for a while the screen must not be built again. */
-    fun hold(held: Boolean) {
-        if (held != this.held) set(on, held)
-    }
-
     fun resume() {
         resumed = true
         update()
