@@ -726,7 +726,7 @@ private class ViewerAction(
 @Composable
 private fun ColumnButton(text: String, onClick: () -> Unit) {
     OutlinedButtonMMD(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        TextMMD(text = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TextMMD(text = text, maxLines = 1, softWrap = false, modifier = Modifier.narrowToFit())
     }
 }
 
