@@ -11,15 +11,16 @@ another phone on the same Wi-Fi, it talks to those servers and nothing else.
 That is the whole policy. The rest of this page is the evidence for it, because a privacy
 policy that cannot be checked is just a promise.
 
-## Four permissions
+## Five permissions
 
-`app/src/main/AndroidManifest.xml` declares exactly four:
+`app/src/main/AndroidManifest.xml` declares exactly five:
 
 ```
 android.permission.READ_EXTERNAL_STORAGE
 android.permission.ACCESS_MEDIA_LOCATION
 android.permission.INTERNET
 android.permission.NFC
+android.permission.USE_BIOMETRIC
 ```
 
 On Android 12, which the Kompakt runs, the first is the permission that reads photos. Android
@@ -44,6 +45,9 @@ picture's image. Every request carries the API key you
 gave it. The key is kept sealed with a key in the phone's hardware-backed keystore, like the
 Nextcloud password below (a key saved by an older version is sealed the first time it is used).
 Every call it makes is in `media/Immich.kt`.
+
+**`USE_BIOMETRIC` is for the private album.** It lets the app show Android's own prompt for the
+screen lock or a fingerprint; see "Private pictures" below.
 
 **Backing up is off until you turn it on.** Turned on, it sends the pictures in the folders
 chosen under **Settings → Back up → Folders backed up** — `DCIM`, the camera's, until you choose
@@ -179,6 +183,23 @@ picture, for as long as it is on screen. It is shown and not kept.
 When you choose pictures for another app — an attachment, say — that app is granted read
 access to the ones you chose and nothing else.
 
+## Private pictures
+
+A picture moved to Private leaves the phone's storage and is kept, encrypted, among this app's
+own files, which no other app can read. The key that opens the album is itself sealed by a key in
+the phone's keystore, which works only once the phone's screen lock (PIN, pattern or password)
+has been entered. See `media/PrivateAlbum.kt`.
+
+Where the phone has a fingerprint registered that Android rates as strong, a second copy of the
+album's key is kept for it, sealed by another key in the keystore, which works only once a
+registered finger has been read (`media/FingerKey.kt`). It is made after the screen lock has been
+entered for the album. Any finger registered on the phone at that time opens the album. When a
+finger is added, Android throws that second key away, and the album asks for the screen lock once
+before a finger works again. The screen lock always works beside it.
+
+Both the screen lock and the finger are asked for by Android's own prompt. The app never sees the
+fingerprint, the PIN, the pattern or the password, only whether the key was unlocked.
+
 ## What is stored
 
 The settings — how folders and pictures are ordered, how many go across a row, the folders to
@@ -212,13 +233,14 @@ The source is here in full. If you would rather not read it:
 aapt2 dump badging app-release.apk | grep uses-permission
 ```
 
-That prints every permission the built app actually carries. It prints nine lines:
+That prints every permission the built app actually carries. It prints ten lines:
 
 ```
 uses-permission: name='android.permission.READ_EXTERNAL_STORAGE'
 uses-permission: name='android.permission.ACCESS_MEDIA_LOCATION'
 uses-permission: name='android.permission.INTERNET'
 uses-permission: name='android.permission.NFC'
+uses-permission: name='android.permission.USE_BIOMETRIC'
 uses-permission: name='android.permission.WAKE_LOCK'
 uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
@@ -226,7 +248,7 @@ uses-permission: name='android.permission.FOREGROUND_SERVICE'
 uses-permission: name='com.wanderwildwood.garo.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
 
-The first four are the ones described above. The next four come with WorkManager, Android's
+The first five are the ones described above. The next four come with WorkManager, Android's
 own library for work that waits on conditions, which is what runs the backup: it needs to
 know whether the phone is on Wi-Fi, to keep the phone awake for an upload already started, to
 put the schedule back after a restart, and to run a long job. None of them reads anything, and

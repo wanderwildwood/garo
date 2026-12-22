@@ -43,6 +43,7 @@ import com.wanderwildwood.garo.media.PrivateAlbum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.crypto.Cipher
 
 /** What the private viewer offers in place of Share, Edit and the phone's Delete. */
 class SealedActions(val onMoveBack: (Picture) -> Unit, val onDelete: (Picture) -> Unit)
@@ -51,7 +52,7 @@ class SealedActions(val onMoveBack: (Picture) -> Unit, val onDelete: (Picture) -
 private enum class Shut { ASKING, LOCKED, OPEN, NO_SCREEN_LOCK, LOST }
 
 /**
- * The private album: asks for the phone's screen lock, then shows its pictures as any folder,
+ * The private album: asks for the phone's screen lock (or a finger, see [rememberUnlock]), then shows its pictures as any folder,
  * and one picture as the viewer does.
  *
  * It locks again the moment it is left, or the app goes behind another: the key and every
@@ -215,56 +216,116 @@ enum class Unlocked { OPEN, REFUSED, NO_SCREEN_LOCK, LOST, FAILED }
  * Unlocking the album: the phone's own screen lock, asked for by Android's prompt with the
  * keystore's cipher in hand, so that entering it unlocks the key for that one use. The album's
  * key is opened with it and held until the album locks again. Already open: nothing is asked.
+ *
+ * Where a finger can open the album it is asked for first, with a button for the screen lock. A
+ * finger that is not read, or not good for the key any more, leads to the screen lock too.
  */
 @Composable
 fun rememberUnlock(vault: PrivateAlbum): ((Unlocked) -> Unit) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val title = stringResource(R.string.private_unlock_title)
+    val useScreenLock = stringResource(R.string.private_use_screen_lock)
     val hold: (Boolean) -> Unit = { held -> (context.findActivity() as? MainActivity)?.holdTurning(held) }
-    return remember(vault, title, context) {
-        { done ->
+    return remember(vault, title, useScreenLock, context) {
+        fun ask(byFinger: Boolean, done: (Unlocked) -> Unit) {
             scope.launch {
-                when (val opening = withContext(Dispatchers.IO) { runCatching { vault.begin() }.onFailure(::logged).getOrNull() }) {
+                when (val opening = withContext(Dispatchers.IO) { runCatching { vault.begin(byFinger) }.onFailure(::logged).getOrNull() }) {
                     null -> done(Unlocked.FAILED)
                     PrivateAlbum.Opening.Open -> done(Unlocked.OPEN)
                     PrivateAlbum.Opening.NoScreenLock -> done(Unlocked.NO_SCREEN_LOCK)
                     PrivateAlbum.Opening.Lost -> done(Unlocked.LOST)
-                    is PrivateAlbum.Opening.Ask -> {
-                        val callback = object : BiometricPrompt.AuthenticationCallback() {
-                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                                hold(false)
-                                scope.launch {
-                                    val opened = withContext(Dispatchers.IO) { runCatching { vault.finish(opening) }.onFailure(::logged).isSuccess }
-                                    done(if (opened) Unlocked.OPEN else Unlocked.FAILED)
-                                }
+                    is PrivateAlbum.Opening.Ask -> prompt(context, title, null, opening.cipher, hold) { answer ->
+                        when (answer) {
+                            Answer.YES -> scope.launch {
+                                val opened = withContext(Dispatchers.IO) { runCatching { vault.finish(opening) }.onFailure(::logged).isSuccess }
+                                done(if (opened) Unlocked.OPEN else Unlocked.FAILED)
+                                // After the pictures are on their way: nobody waits for it.
+                                if (opened) withContext(Dispatchers.IO) { runCatching { vault.keepForFinger() }.onFailure(::logged) }
                             }
-
-                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
-                                hold(false)
-                                done(Unlocked.REFUSED)
-                            }
+                            Answer.NO, Answer.UNREAD -> done(Unlocked.REFUSED)
+                            Answer.NOT_ASKED -> done(Unlocked.FAILED)
                         }
-                        // Turning the phone while the passcode is typed must not rebuild the screen
-                        // under the prompt: its answer would come back to nobody, and the move be lost.
-                        hold(true)
-                        val asked = runCatching {
-                            BiometricPrompt.Builder(context)
-                                .setTitle(title)
-                                // The screen lock alone, and no Cancel button of its own: Back cancels.
-                                .setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-                                .build()
-                                .authenticate(BiometricPrompt.CryptoObject(opening.cipher), CancellationSignal(), context.mainExecutor, callback)
-                        }.onFailure(::logged).isSuccess
-                        if (!asked) {
-                            hold(false)
-                            done(Unlocked.FAILED)
+                    }
+                    is PrivateAlbum.Opening.AskFinger -> prompt(context, title, useScreenLock, opening.cipher, hold) { answer ->
+                        when (answer) {
+                            Answer.YES -> scope.launch {
+                                val opened = withContext(Dispatchers.IO) { runCatching { vault.finishFinger(opening) }.onFailure(::logged).getOrDefault(false) }
+                                if (opened) done(Unlocked.OPEN) else ask(byFinger = false, done)
+                            }
+                            Answer.NO -> done(Unlocked.REFUSED)
+                            Answer.UNREAD, Answer.NOT_ASKED -> ask(byFinger = false, done)
                         }
                     }
                 }
             }
         }
+        val unlock: ((Unlocked) -> Unit) -> Unit = { done -> ask(byFinger = true, done) }
+        unlock
     }
+}
+
+/** What came of Android's prompt. */
+private enum class Answer {
+    YES,
+    /** Backed out of, or left standing. */
+    NO,
+    /** The screen lock was asked for instead, or the sensor gave up (too many tries, a fault). */
+    UNREAD,
+    /** The prompt never came up. */
+    NOT_ASKED,
+}
+
+/**
+ * Android's own prompt for [cipher]: for a finger, with [useScreenLock] on the button that leaves
+ * it for the screen lock, or for the screen lock alone when that is null.
+ */
+private fun prompt(
+    context: Context,
+    title: String,
+    useScreenLock: String?,
+    cipher: Cipher,
+    hold: (Boolean) -> Unit,
+    onAnswer: (Answer) -> Unit,
+) {
+    fun answered(answer: Answer) {
+        hold(false)
+        onAnswer(answer)
+    }
+    val callback = object : BiometricPrompt.AuthenticationCallback() {
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = answered(Answer.YES)
+
+        override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) = answered(
+            when (errorCode) {
+                BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED,
+                BiometricPrompt.BIOMETRIC_ERROR_CANCELED,
+                BiometricPrompt.BIOMETRIC_ERROR_TIMEOUT,
+                -> Answer.NO
+                else -> Answer.UNREAD
+            },
+        )
+    }
+    // Turning the phone while the passcode is typed must not rebuild the screen
+    // under the prompt: its answer would come back to nobody, and the move be lost.
+    hold(true)
+    val asked = runCatching {
+        BiometricPrompt.Builder(context)
+            .setTitle(title)
+            .apply {
+                if (useScreenLock != null) {
+                    setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                    setNegativeButton(useScreenLock, context.mainExecutor) { _, _ -> answered(Answer.UNREAD) }
+                    // The finger is the answer; no second press to confirm it.
+                    setConfirmationRequired(false)
+                } else {
+                    // The screen lock alone, and no Cancel button of its own: Back cancels.
+                    setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                }
+            }
+            .build()
+            .authenticate(BiometricPrompt.CryptoObject(cipher), CancellationSignal(), context.mainExecutor, callback)
+    }.onFailure(::logged).isSuccess
+    if (!asked) answered(Answer.NOT_ASKED)
 }
 
 /**

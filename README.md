@@ -40,6 +40,12 @@ later.
   back and on, and where it is. It smears, as anything moving does on this panel, but it plays.
 - **Details**: when it was taken — or, when the camera recorded no date, only when it was
   saved, and it says which — its size, its folder and the camera.
+- **Private pictures**, moved out of the phone's storage into a sealed album that no other app
+  sees. It opens with the phone's screen lock: the PIN, pattern or password. On a phone with a
+  registered fingerprint that Android rates as strong, a finger opens it too, once the screen lock
+  has been entered for it; after a finger is added to the phone, the screen lock is asked for once
+  again. Any finger registered on the phone counts. Private pictures are kept only in this app, so
+  uninstalling it deletes them.
 - **Share** and **delete**. Deleting is asked by the phone itself, because on Android 11 and
   later a photo belongs to the app that took it.
 

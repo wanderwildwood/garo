@@ -38,8 +38,10 @@
 
     <!--
       The private album: Android's own prompt for the screen lock (BiometricPrompt), which the
-      album's key opens with. Only the PIN, pattern or password is asked for, never a finger or
-      a face. A normal permission, granted at install; nothing is asked.
+      album's key opens with. The PIN, pattern or password always opens it. Where the phone has a
+      fingerprint registered that Android rates as strong, a finger does too, once the screen
+      lock has been entered for it (see media/FingerKey.kt). A normal permission, granted at
+      install; nothing is asked.
     -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />

@@ -446,6 +446,8 @@
     <string name="private_locked">Locked</string>
     <string name="private_unlock">Unlock</string>
     <string name="private_unlock_title">Private pictures</string>
+    <!-- Button on the phone's fingerprint prompt: enter the PIN, pattern or password instead -->
+    <string name="private_use_screen_lock">Use the screen lock</string>
     <string name="private_locked_explain">Private pictures open with the phone\'s screen lock.</string>
     <string name="private_empty">Nothing here yet. A picture moves here from its own page, with the lock button. Private pictures are kept only in this app: uninstalling Pictures deletes them.</string>
     <string name="private_uninstall_line">Kept only in this app: uninstalling Pictures deletes them.</string>

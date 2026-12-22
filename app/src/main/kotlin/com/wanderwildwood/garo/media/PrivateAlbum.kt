@@ -33,14 +33,25 @@ import kotlin.math.max
  * for. The album's key is opened once when the album is unlocked and held in memory until it
  * locks again, so turning through the pictures costs no trip to the keystore each; the
  * keystore's own key never leaves it. Decrypted pictures are only ever held in memory, never written out.
+ *
+ * Where a fingerprint is registered, a copy of the album's key is kept for it as well
+ * ([FingerKey]), made after the screen lock was entered. The screen lock always opens the album;
+ * the finger is a shorter way in.
  */
 class PrivateAlbum(private val context: Context) {
 
     private val dir = File(context.filesDir, "private")
     private val keyFile = File(dir, "album.key")
+    private val finger = FingerKey(context, File(dir, "album.finger"))
     private val random = SecureRandom()
 
     @Volatile private var key: ByteArray? = null
+
+    /** Opened with the screen lock this time, not a finger: only then is a copy made for the finger. */
+    private var byScreenLock = false
+
+    /** One copy for the finger at a time. Its own lock: making one can take seconds, and [lock] must not wait. */
+    private val making = Any()
 
     /** Goes up each time the album locks, so a picture decoded just before is not kept after. */
     @Volatile var generation: Int = 0
@@ -60,6 +71,11 @@ class PrivateAlbum(private val context: Context) {
          * and then [finish] called. [sealed] is the album's key to open; null when it is being made.
          */
         class Ask internal constructor(val cipher: Cipher, internal val sealed: ByteArray?) : Opening
+        /**
+         * A finger is to be asked for with [cipher], and then [finishFinger] called. Whoever would
+         * rather enter the screen lock, or whose finger is not read, goes back to [begin] without it.
+         */
+        class AskFinger internal constructor(val cipher: Cipher, internal val sealed: ByteArray) : Opening
     }
 
     fun hasScreenLock(): Boolean = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
@@ -72,11 +88,21 @@ class PrivateAlbum(private val context: Context) {
      * to seal a new one, the first time), which works only once the screen lock has been entered
      * for it. Per use, not for a while after: a time window trusts the phone's clocks to agree,
      * and after a long sleep a Kompakt's do not.
+     *
+     * With [byFinger], a finger is asked for instead where one can open the album. That is only
+     * offered while the screen lock can open it too.
      */
     @Synchronized
-    fun begin(): Opening {
+    fun begin(byFinger: Boolean): Opening {
         if (key != null) return Opening.Open
         if (!hasScreenLock()) return Opening.NoScreenLock
+        val opening = beginScreenLock()
+        if (!byFinger || opening !is Opening.Ask || opening.sealed == null) return opening
+        val ready = finger.ready() ?: return opening
+        return Opening.AskFinger(ready.cipher, ready.sealed)
+    }
+
+    private fun beginScreenLock(): Opening {
         return try {
             ask()
         } catch (_: KeyPermanentlyInvalidatedException) {
@@ -99,6 +125,7 @@ class PrivateAlbum(private val context: Context) {
         // A key gone while pictures remain: those pictures are lost, and a new key would only hide it.
         if (count() > 0) return Opening.Lost
         // Starting afresh: a new key in the keystore as well, made the way it is made now.
+        finger.forget()
         keyFile.delete()
         runCatching { store.deleteEntry(ALIAS) }
         val fresh = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).run {
@@ -135,6 +162,54 @@ class PrivateAlbum(private val context: Context) {
             writeWhole(keyFile, sealed)
             fresh
         }
+        byScreenLock = true
+    }
+
+    /**
+     * The second half with a finger: it has been read for [ask]'s cipher. False when the copy kept
+     * for the finger did not open after all: it is let go of, and the screen lock is to be asked for.
+     */
+    @Synchronized
+    fun finishFinger(ask: Opening.AskFinger): Boolean {
+        val opened = runCatching {
+            val payload = ask.cipher.doFinal(ask.sealed)
+            try {
+                FingerKey.key(payload, keyFile.readBytes())
+            } finally {
+                payload.fill(0)
+            }
+        }.getOrNull()
+        if (opened == null) {
+            finger.forget()
+            return false
+        }
+        key = opened
+        byScreenLock = false
+        return true
+    }
+
+    /**
+     * Keeps a copy of the album's key for the finger, when a finger is registered and there is no
+     * copy it could open: the first time, and after a finger was added to the phone. Does nothing
+     * unless the album was opened with the screen lock and still is open. Slow, so not on the main
+     * thread; if it fails, or stops half way, the next unlock with the screen lock tries again.
+     */
+    fun keepForFinger() {
+        synchronized(making) {
+            if (finger.ready() != null) return
+            val payload = payloadForFinger() ?: return
+            try {
+                finger.make(payload, ::writeWhole)
+            } finally {
+                payload.fill(0)
+            }
+        }
+    }
+
+    @Synchronized
+    private fun payloadForFinger(): ByteArray? {
+        val k = key ?: return null
+        return if (byScreenLock) FingerKey.payload(k, keyFile.readBytes()) else null
     }
 
     /** Forgets the album's key. Everything decoded from it is to be forgotten too ([generation]). */
@@ -142,6 +217,7 @@ class PrivateAlbum(private val context: Context) {
     fun lock() {
         key?.fill(0)
         key = null
+        byScreenLock = false
         generation++
     }
 
