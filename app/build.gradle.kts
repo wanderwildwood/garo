@@ -18,8 +18,8 @@ android {
         // permission that reads pictures; READ_MEDIA_IMAGES only exists from 33.
         minSdk = 31
         targetSdk = 31
-        versionCode = 60
-        versionName = "0.8.35"
+        versionCode = 61
+        versionName = "0.8.36"
     }
 
     // A real keystore in signing/ signs every build type when it is present, so the
