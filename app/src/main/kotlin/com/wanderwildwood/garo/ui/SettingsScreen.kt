@@ -119,6 +119,7 @@ fun SettingsScreen(
     nextcloudActions: NextcloudActions? = null,
     onBackupTo: (Destination) -> Unit = {},
 ) {
+    val context = LocalContext.current
     var page by rememberSaveable { mutableStateOf(Page.MAIN) }
     LaunchedEffect(page) { onPage() }
     val immichSet = serverAddress != null && hasKey
@@ -271,8 +272,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
-                val context = LocalContext.current
+            if (DarkMode.ownSwitch(context)) item {
                 SwitchSetting(
                     title = stringResource(R.string.settings_dark),
                     on = DarkMode.on,
