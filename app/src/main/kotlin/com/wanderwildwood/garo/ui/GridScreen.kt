@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -100,6 +101,18 @@ fun GridScreen(
             // Asked for at the size it is drawn, so the phone hands back a thumbnail that
             // fills the square without being stretched up from a smaller one.
             val cellPx = with(LocalDensity.current) { (maxWidth / perRow).roundToPx() }
+            val rowPx = with(LocalDensity.current) {
+                steadyRowHeight(
+                    width = (maxWidth - GAP * 2).roundToPx(),
+                    height = (maxHeight - GAP).roundToPx(),
+                    perRow = perRow,
+                    rows = rows.size,
+                    gap = GAP.roundToPx(),
+                    bar = BAR.roundToPx(),
+                    othersAbove = subfolders.isNotEmpty(),
+                )
+            }
+            val rowHeight = rowPx?.let { with(LocalDensity.current) { it.toDp() } }
             PagedColumn(
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(GAP),
@@ -117,7 +130,7 @@ fun GridScreen(
                 items(rows.size, key = { "$it:" + rows[it].first().id }) { r ->
                     Row(horizontalArrangement = Arrangement.spacedBy(GAP), modifier = Modifier.fillMaxWidth()) {
                         rows[r].forEachIndexed { c, picture ->
-                            Box(Modifier.weight(1f).aspectRatio(1f)) {
+                            Box(Modifier.weight(1f).then(if (rowHeight != null) Modifier.height(rowHeight) else Modifier.aspectRatio(1f))) {
                             Thumbnail(
                                 decoder = decoder,
                                 picture = picture,
@@ -164,6 +177,42 @@ fun GridScreen(
         }
     }
 }
+
+/**
+ * The height every row of pictures must have so that the scrollbar can make up its mind, in pixels,
+ * or null where plain squares do.
+ *
+ * The bar takes width from the pictures, and a square that gets narrower gets shorter too. Six
+ * pictures, two to a row, ran just past one page without the bar and fitted beside it: the bar
+ * came, the rows fitted, the bar went, the rows ran over, without end. Where the rows fit beside
+ * the bar but not without it, they are made as tall as the page allows, so they fit and no bar
+ * comes. With folders listed above ([othersAbove]) the room left is not known here, so the rows
+ * keep the height they have beside the bar, whether it is there or not.
+ */
+internal fun steadyRowHeight(
+    width: Int,
+    height: Int,
+    perRow: Int,
+    rows: Int,
+    gap: Int,
+    bar: Int,
+    othersAbove: Boolean,
+): Int? {
+    if (rows <= 0 || perRow <= 0) return null
+    fun side(wide: Int) = (wide - gap * (perRow - 1)) / perRow
+    val alone = side(width)
+    val beside = side(width - bar)
+    if (beside <= 0) return null
+    if (othersAbove) return beside
+    val gaps = gap * (rows - 1)
+    // A pixel or two a row either way: the layout rounds each square for itself.
+    val slack = rows * 2
+    if (alone * rows + gaps <= height - slack || beside * rows + gaps > height + slack) return null
+    return minOf(alone, (height - gaps) / rows)
+}
+
+/** What the list's scrollbar takes from the rows' width: a 24 dp arrow with 8 dp on each side. */
+private val BAR = 40.dp
 
 /** White between pictures, wide enough to see where one photo ends and the next begins. */
 private val GAP = 4.dp
