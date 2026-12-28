@@ -134,8 +134,8 @@ fun StoneTabs(
                 }
             }
         }
-        // MMD's divider defaults to 3dp; the rule TopAppBarMMD draws is 1dp, and this matches it.
-        if (rule) HorizontalDividerMMD(thickness = 1.dp)
+        // MMD's own 3dp, the same line HouseTopBar draws under a title.
+        if (rule) HorizontalDividerMMD()
     }
 }
 
