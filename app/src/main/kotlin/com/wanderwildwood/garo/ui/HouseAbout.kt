@@ -1,5 +1,6 @@
 package com.wanderwildwood.garo.ui
 
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -39,6 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -54,11 +60,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.mudita.mmd.components.text.TextMMD
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 
 /*
  * The one About dialog (STYLE.md, "About"), the same in every app. Edit it in
@@ -451,8 +452,21 @@ fun HouseAboutDialog(
         // At most [room], and less where the screen has not that much under the name and over Close
         // (turned sideways, 16 Nov 2026: Typewriter's Close was squeezed to about 31 dp): the list
         // gives way and pages, Close keeps its full height.
-        PagedColumn(modifier = Modifier.fillMaxWidth().heightIn(max = room).weight(1f, fill = false)) {
-            aboutEntries(entries, data, labels, llamaRes, indent = true, onNotice = say) { pageKey = it }
+        //
+        // A description taller than the box (a large, wide phone font) is cut into runs of whole lines,
+        // as on the pages below, so a turn never opens on half a line. A paragraph can only be that
+        // tall when the list is at its full height, so the height it reports is the one to cut to.
+        var frontWidth by remember { mutableStateOf(0) }
+        var frontHeight by remember { mutableStateOf(0) }
+        val frontMeasurer = rememberTextMeasurer()
+        val frontBody = aboutBody()
+        val frontGap = with(LocalDensity.current) { 8.dp.toPx() } // the 4 dp above and below a paragraph here
+        val front = remember(entries, frontWidth, frontHeight, frontBody) {
+            if (frontWidth <= 0 || frontHeight <= 0) entries
+            else aboutFitPage(entries, frontMeasurer, frontBody, frontWidth, frontHeight - 2f, frontGap)
+        }
+        PagedColumn(modifier = Modifier.fillMaxWidth().heightIn(max = room).weight(1f, fill = false).onSizeChanged { frontHeight = it.height }) {
+            aboutEntries(front, data, labels, llamaRes, indent = true, onNotice = say, onTextWidth = { frontWidth = it }) { pageKey = it }
         }
         Spacer(Modifier.height(14.dp))
         HouseButton(label = labels.close, onClick = onDismiss, modifier = Modifier.fillMaxWidth())
