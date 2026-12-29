@@ -300,4 +300,8 @@ The app gives the developer no personal data, so the developer needs no legal ba
 ## How long data is kept
 
 What the app keeps on this phone stays until you delete it, clear the app's data in Android's settings or uninstall the app. Anything saved, shared or synced outside the app stays there until it is removed there. How long a service or a server keeps a request is set by whoever runs it.
+
+## Dark mode
+
+When Home, the author's launcher, is on the phone, the app follows its dark mode switch. It asks Home only whether dark mode is on, and the answer stays on the phone.
 <!-- /shared-about legal section -->
