@@ -1,5 +1,7 @@
 # Privacy
 
+Last updated 29 December 2026.
+
 Pictures reads the pictures on the phone to show them to you. If you give it an Immich server,
 it reads your albums and your timeline (every picture on your account) from that server. If you
 sign in to a Nextcloud, it reads the list of your folders and the pictures and videos in them,
@@ -289,3 +291,13 @@ Since Pictures keeps what it stores only on your phone, you can exercise most of
 
 If you point Pictures at a server of your own, what that server keeps is yours to manage.
 <!-- /shared-about privacy section -->
+
+<!-- shared-about legal section -->
+## Legal basis (EU / EEA and UK)
+
+The app gives the developer no personal data, so the developer needs no legal basis for it under the GDPR. What the app does on this phone, it does for you and for your own use. When it contacts a service or a server, it does so to provide a feature you use (Article 6(1)(b) GDPR).
+
+## How long data is kept
+
+What the app keeps on this phone stays until you delete it, clear the app's data in Android's settings or uninstall the app. Anything saved, shared or synced outside the app stays there until it is removed there. How long a service or a server keeps a request is set by whoever runs it.
+<!-- /shared-about legal section -->
