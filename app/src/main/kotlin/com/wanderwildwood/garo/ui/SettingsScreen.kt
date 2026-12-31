@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.unit.dp
 import com.mudita.mmd.components.text.TextMMD
@@ -122,18 +123,34 @@ fun SettingsScreen(
     val context = LocalContext.current
     var page by rememberSaveable { mutableStateOf(Page.MAIN) }
     LaunchedEffect(page) { onPage() }
+    val opener = rememberOpener()
+    // Backing up is reached from the servers page and from Nextcloud's; Back returns to it.
+    var backupFrom by rememberSaveable { mutableStateOf(Page.SERVERS) }
     val immichSet = serverAddress != null && hasKey
     val anySet = immichSet || nextcloud.user != null
     val immich = stringResource(R.string.immich_name)
     val nextcloudName = stringResource(R.string.nextcloud_name)
     fun name(to: Destination) = if (to == Destination.IMMICH) immich else nextcloudName
+    // The switch and what goes with it, on the Back up page and on Nextcloud's when it goes there.
+    val backupRows: LazyListScope.(onFolders: () -> Unit) -> Unit = { onFolders ->
+        backupRows(
+            backup = backup,
+            destination = backup.to?.let { name(it) } ?: immich,
+            name = ::name,
+            onBackupTo = onBackupTo,
+            onBackup = onBackup,
+            onBackupWhen = onBackupWhen,
+            onBackUpNow = onBackUpNow,
+            onFolders = onFolders,
+        )
+    }
     // Backing up has nothing to go to once both servers are gone; the page above it then.
     when (if (page == Page.BACKUP && !anySet) Page.SERVERS else page) {
         Page.SERVERS -> {
             BackHandler { page = Page.MAIN }
             SubPage(stringResource(R.string.settings_servers), onBack = { page = Page.MAIN }) {
                 item {
-                    Setting(
+                    DoorRow(
                         title = stringResource(R.string.settings_immich_server),
                         value = serverAddress ?: stringResource(R.string.settings_not_set),
                         onClick = { page = Page.IMMICH },
@@ -141,7 +158,7 @@ fun SettingsScreen(
                 }
                 if (nextcloudActions != null) {
                     item {
-                        Setting(
+                        DoorRow(
                             title = nextcloudName,
                             value = nextcloud.user?.let {
                                 stringResource(
@@ -157,14 +174,17 @@ fun SettingsScreen(
                 item {
                     // Backing up needs somewhere to go first; until then the row says so and leads there.
                     val to = backup.to
-                    Setting(
+                    DoorRow(
                         title = stringResource(R.string.settings_backup_page),
                         value = when {
                             !anySet -> stringResource(R.string.settings_backup_needs_server)
                             backup.on && to != null -> stringResource(R.string.settings_backup_on_to, name(to))
                             else -> stringResource(R.string.settings_backup_off_short)
                         },
-                        onClick = { page = if (anySet) Page.BACKUP else Page.IMMICH },
+                        onClick = {
+                            backupFrom = Page.SERVERS
+                            page = if (anySet) Page.BACKUP else Page.IMMICH
+                        },
                     )
                 }
             }
@@ -173,7 +193,21 @@ fun SettingsScreen(
         Page.NEXTCLOUD -> {
             BackHandler { page = Page.SERVERS }
             if (nextcloudActions != null) {
-                NextcloudPage(nextcloud, nextcloudActions, onBack = { page = Page.SERVERS })
+                NextcloudPage(
+                    state = nextcloud,
+                    actions = nextcloudActions,
+                    backup = backup,
+                    backupRows = backupRows,
+                    backupElsewhere = backup.to?.takeIf { backup.on }?.let {
+                        stringResource(R.string.settings_backup_on_to, name(it))
+                    } ?: stringResource(R.string.settings_backup_off_short),
+                    onOpenBackup = {
+                        backupFrom = Page.NEXTCLOUD
+                        page = Page.BACKUP
+                    },
+                    onBackupFolders = onBackupFolders,
+                    onBack = { page = Page.SERVERS },
+                )
                 return
             }
         }
@@ -191,17 +225,12 @@ fun SettingsScreen(
             return
         }
         Page.BACKUP -> {
-            BackHandler { page = Page.SERVERS }
+            BackHandler { page = backupFrom }
             BackupPage(
                 backup = backup,
-                destination = backup.to?.let { name(it) } ?: immich,
-                name = ::name,
-                onBackupTo = onBackupTo,
-                onBackup = onBackup,
-                onBackupWhen = onBackupWhen,
-                onBackUpNow = onBackUpNow,
+                rows = backupRows,
                 onBackupFolders = onBackupFolders,
-                onBack = { page = Page.SERVERS },
+                onBack = { page = backupFrom },
             )
             return
         }
@@ -229,7 +258,7 @@ fun SettingsScreen(
         ) {
             item { Spacer(Modifier.height(4.dp)) }
             item {
-                Setting(
+                ValueRow(
                     title = stringResource(R.string.settings_folder_order),
                     value = stringResource(
                         when (choices.folderOrder) {
@@ -241,7 +270,7 @@ fun SettingsScreen(
                 )
             }
             item {
-                Setting(
+                ValueRow(
                     title = stringResource(R.string.settings_picture_order),
                     value = stringResource(
                         when (choices.pictureOrder) {
@@ -255,7 +284,7 @@ fun SettingsScreen(
             }
             item {
                 val sizes = Choices.PER_ROW
-                Setting(
+                ValueRow(
                     title = stringResource(R.string.settings_per_row),
                     value = choices.perRow.toString(),
                     onClick = {
@@ -265,7 +294,7 @@ fun SettingsScreen(
             }
 
             item {
-                SwitchSetting(
+                SwitchRow(
                     title = stringResource(R.string.settings_turn),
                     on = choices.turnWithPhone,
                     onChange = { onChoose(choices.copy(turnWithPhone = it)) },
@@ -273,19 +302,19 @@ fun SettingsScreen(
             }
 
             if (DarkMode.ownSwitch(context)) item {
-                SwitchSetting(
+                SwitchRow(
                     title = stringResource(R.string.settings_dark),
                     on = DarkMode.on,
                     onChange = { DarkMode.set(context, it) },
                 )
             }
 
-            item { OpensRow() }
+            opener?.let { item { OpensRow(it) } }
 
             // Only on a phone that has NFC; elsewhere the row could do nothing.
             if (onReceive != null) {
                 item {
-                    Setting(
+                    DoorRow(
                         title = stringResource(R.string.receive_title),
                         value = stringResource(R.string.receive_setting_note),
                         onClick = onReceive,
@@ -296,7 +325,7 @@ fun SettingsScreen(
             // Only once something is hidden: a row for an empty list would be furniture.
             if (hidden.isNotEmpty()) {
                 item {
-                    Setting(
+                    ValueRow(
                         title = stringResource(R.string.settings_hidden),
                         value = pluralStringResource(R.plurals.settings_hidden_count, hidden.size, hidden.size),
                         onClick = { hiddenOpen = true },
@@ -305,7 +334,7 @@ fun SettingsScreen(
             }
 
             item {
-                Setting(
+                DoorRow(
                     title = stringResource(R.string.settings_servers),
                     value = when {
                         !anySet -> stringResource(R.string.settings_servers_none)
@@ -330,7 +359,7 @@ fun SettingsScreen(
 /** A settings page under the main one: its title, a back arrow, and its rows. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SubPage(title: String, onBack: () -> Unit, rows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+private fun SubPage(title: String, onBack: () -> Unit, rows: LazyListScope.() -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -367,14 +396,14 @@ private fun ImmichPage(
     SubPage(stringResource(R.string.settings_immich_server), onBack) {
         item { Note(stringResource(R.string.settings_immich_page_note)) }
         item {
-            Setting(
+            ValueRow(
                 title = stringResource(R.string.settings_immich_address),
                 value = serverAddress ?: stringResource(R.string.settings_not_set),
                 onClick = { editing = Entry.SERVER },
             )
         }
         item {
-            Setting(
+            ValueRow(
                 title = stringResource(R.string.settings_immich_key),
                 // Never the key itself, not even its first letters: this screen may be
                 // photographed, and the key opens every picture on the server.
@@ -412,60 +441,13 @@ private fun ImmichPage(
 @Composable
 private fun BackupPage(
     backup: BackupState,
-    destination: String,
-    name: (Destination) -> String,
-    onBackupTo: (Destination) -> Unit,
-    onBackup: (Boolean) -> Unit,
-    onBackupWhen: (BackupWhen) -> Unit,
-    onBackUpNow: () -> Unit,
+    rows: LazyListScope.(onFolders: () -> Unit) -> Unit,
     onBackupFolders: (Set<String>) -> Unit,
     onBack: () -> Unit,
 ) {
     var choosing by remember { mutableStateOf(false) }
     SubPage(stringResource(R.string.settings_backup_page), onBack) {
-        item { BackupRow(backup, destination, onBackup) }
-        // A choice only once there are two places to choose between; a tap moves to the other.
-        if (backup.places.size > 1 && backup.to != null) {
-            item {
-                Setting(
-                    title = stringResource(R.string.settings_backup_to),
-                    value = name(backup.to),
-                    onClick = { onBackupTo(backup.places[(backup.places.indexOf(backup.to) + 1) % backup.places.size]) },
-                )
-            }
-        }
-        item {
-            Setting(
-                title = stringResource(R.string.settings_backup_folders),
-                value = stringResource(
-                    if (backup.to == Destination.NEXTCLOUD) R.string.backup_folders_photos_videos else R.string.backup_folders_photos,
-                    folderNames(backup.folders),
-                ),
-                onClick = { choosing = true },
-            )
-        }
-        if (backup.on) {
-            item {
-                Setting(
-                    title = stringResource(R.string.settings_backup_when),
-                    value = stringResource(
-                        when (backup.whenTo) {
-                            BackupWhen.WIFI_CHARGING -> R.string.backup_when_wifi_charging
-                            BackupWhen.WIFI -> R.string.backup_when_wifi
-                            BackupWhen.ANY_NETWORK -> R.string.backup_when_any
-                        },
-                    ),
-                    onClick = { onBackupWhen(backup.whenTo.next()) },
-                )
-            }
-            item {
-                Setting(
-                    title = stringResource(R.string.settings_backup_now),
-                    value = stringResource(R.string.settings_backup_now_note),
-                    onClick = onBackUpNow,
-                )
-            }
-        }
+        rows { choosing = true }
     }
     if (choosing) {
         FoldersDialog(
@@ -474,6 +456,73 @@ private fun BackupPage(
             onDone = { onBackupFolders(it); choosing = false },
             onDismiss = { choosing = false },
         )
+    }
+}
+
+/**
+ * The switch, and under it the one line worth reading: how far the backup has got, or what
+ * stopped it. Said plainly, including "not yet" — a backup that only looks finished is worse
+ * than none, because nobody goes looking. Then which folders, when, and now.
+ */
+private fun LazyListScope.backupRows(
+    backup: BackupState,
+    destination: String,
+    name: (Destination) -> String,
+    onBackupTo: (Destination) -> Unit,
+    onBackup: (Boolean) -> Unit,
+    onBackupWhen: (BackupWhen) -> Unit,
+    onBackUpNow: () -> Unit,
+    onFolders: () -> Unit,
+) {
+    item {
+        SwitchRow(
+            title = stringResource(R.string.settings_backup, destination),
+            on = backup.on,
+            note = backupLine(backup.line, destination, backup.to),
+            onChange = onBackup,
+        )
+    }
+    // A choice only once there are two places to choose between; a tap moves to the other.
+    if (backup.places.size > 1 && backup.to != null) {
+        item {
+            ValueRow(
+                title = stringResource(R.string.settings_backup_to),
+                value = name(backup.to),
+                onClick = { onBackupTo(backup.places[(backup.places.indexOf(backup.to) + 1) % backup.places.size]) },
+            )
+        }
+    }
+    item {
+        ValueRow(
+            title = stringResource(R.string.settings_backup_folders),
+            value = stringResource(
+                if (backup.to == Destination.NEXTCLOUD) R.string.backup_folders_photos_videos else R.string.backup_folders_photos,
+                folderNames(backup.folders),
+            ),
+            onClick = onFolders,
+        )
+    }
+    if (backup.on) {
+        item {
+            ValueRow(
+                title = stringResource(R.string.settings_backup_when),
+                value = stringResource(
+                    when (backup.whenTo) {
+                        BackupWhen.WIFI_CHARGING -> R.string.backup_when_wifi_charging
+                        BackupWhen.WIFI -> R.string.backup_when_wifi
+                        BackupWhen.ANY_NETWORK -> R.string.backup_when_any
+                    },
+                ),
+                onClick = { onBackupWhen(backup.whenTo.next()) },
+            )
+        }
+        item {
+            ValueRow(
+                title = stringResource(R.string.settings_backup_now),
+                value = stringResource(R.string.settings_backup_now_note),
+                onClick = onBackUpNow,
+            )
+        }
     }
 }
 
@@ -601,33 +650,6 @@ private fun HiddenDialog(hidden: Map<String, String>, onShow: (String) -> Unit, 
     }
 }
 
-/**
- * The switch, and under it the one line worth reading: how far the backup has got, or what
- * stopped it. Said plainly, including "not yet" — a backup that only looks finished is worse
- * than none, because nobody goes looking.
- */
-@Composable
-private fun BackupRow(backup: BackupState, destination: String, onBackup: (Boolean) -> Unit) {
-    val status = backupLine(backup.line, destination, backup.to)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { role = Role.Switch; toggleableState = ToggleableState(backup.on) }
-            .clickable { onBackup(!backup.on) }
-            .padding(vertical = 14.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            TextMMD(text = stringResource(R.string.settings_backup, destination), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-            TextMMD(text = status, style = MaterialTheme.typography.labelSmall)
-        }
-        Spacer(Modifier.width(12.dp))
-        // The row takes the press; the switch only draws the state.
-        Spacer(Modifier.width(16.dp))
-        SwitchMMD(checked = backup.on, onCheckedChange = null)
-    }
-}
-
 /** The status line in words. */
 @Composable
 private fun backupLine(line: BackupStatus.Line, destination: String, to: Destination?): String {
@@ -676,7 +698,7 @@ private fun backupLine(line: BackupStatus.Line, destination: String, to: Destina
 @Composable
 private fun ForgetRow(onForget: () -> Unit) {
     var armed by rememberArmedFlag()
-    Setting(
+    ValueRow(
         title = stringResource(if (armed) R.string.settings_forget_server_armed else R.string.settings_forget_server),
         value = stringResource(R.string.settings_forget_server_note),
         onClick = {
@@ -785,194 +807,228 @@ private inline fun <reified E : Enum<E>> E.next(): E {
     return all[(ordinal + 1) % all.size]
 }
 
-@Composable
-private fun Setting(title: String, value: String, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-    ) {
-        TextMMD(text = title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-        TextMMD(text = value, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-/** A setting that is on or off: the row takes the press, the switch only draws the state. */
-@Composable
-private fun SwitchSetting(title: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .semantics { role = Role.Switch; toggleableState = ToggleableState(on) }
-            .clickable { onChange(!on) }
-            .padding(vertical = 12.dp),
-    ) {
-        TextMMD(text = title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(16.dp))
-        SwitchMMD(checked = on, onCheckedChange = null)
-    }
-}
-
 /** "https://cloud.example.com" as "cloud.example.com". */
 /** The server as shown: no scheme, no default port, a port of its own kept; the same for Home's account and the app's own. */
 private fun host(server: String?): String =
     server?.takeIf { it.isNotBlank() }?.let { HomeAccount.sameServer(it).substringAfter("://") }.orEmpty()
 
+/** The Nextcloud page and the two under it. */
+private enum class NcPage { FIRST, ACCOUNT, HELP }
+
 /**
- * Nextcloud: signing in by typing the address, the login name and an app password (the first
- * choice, with a Test beside it), or through Nextcloud's own page in the browser (the second),
- * and once in, the folder pictures go to and signing out.
+ * Nextcloud. Not connected: the address, the login name, an app password and Connect, with a
+ * Test and the browser's sign-in a page further in. Connected: the account, the folder pictures
+ * go to, backing up, and Disconnect last.
  */
 @Composable
-private fun NextcloudPage(state: NextcloudState, actions: NextcloudActions, onBack: () -> Unit) {
+private fun NextcloudPage(
+    state: NextcloudState,
+    actions: NextcloudActions,
+    backup: BackupState,
+    backupRows: LazyListScope.(onFolders: () -> Unit) -> Unit,
+    /** What the backup row says when pictures do not go to Nextcloud. */
+    backupElsewhere: String,
+    onOpenBackup: () -> Unit,
+    onBackupFolders: (Set<String>) -> Unit,
+    onBack: () -> Unit,
+) {
     var editing by remember { mutableStateOf<NcEntry?>(null) }
-    var user by remember { mutableStateOf("") }
+    var choosing by remember { mutableStateOf(false) }
+    var under by rememberSaveable { mutableStateOf(NcPage.FIRST) }
+    var user by rememberSaveable { mutableStateOf("") }
+    // Not saved with the screen's state: a password is kept no longer than it is needed.
     var password by remember { mutableStateOf("") }
     // Whether Home has an account to offer is asked each time the page opens, and again on each
     // change Home announces (the model hears those).
     LaunchedEffect(Unit) { actions.checkHome() }
-    SubPage(stringResource(R.string.nextcloud_name), onBack) {
-        if (state.homeOffered && !state.fromHome && !state.homeSignedOut) {
-            item {
-                Setting(
-                    title = stringResource(R.string.home_account_use),
-                    value = stringResource(R.string.home_account_use_note),
-                    onClick = actions::useHomeAccount,
-                )
-            }
-            if (state.problem == NextcloudProblem.NOT_KEPT && state.user != null) {
-                item { Note(stringResource(R.string.nextcloud_not_kept)) }
+
+    val connected = !state.homeSignedOut && state.user != null
+    // Connected from the help page (by the browser): that page has done its work.
+    LaunchedEffect(connected) { if (connected && under == NcPage.HELP) under = NcPage.FIRST }
+    val shown = when {
+        under == NcPage.ACCOUNT && !connected -> NcPage.FIRST
+        under == NcPage.HELP && (connected || state.homeSignedOut) -> NcPage.FIRST
+        else -> under
+    }
+
+    // Connect and Test with something still missing open the first empty field.
+    fun tryTyped(keep: Boolean) {
+        if (state.signIn != SignIn.IDLE) return
+        val missing = when {
+            state.typed.isEmpty() -> NcEntry.ADDRESS
+            user.isBlank() -> NcEntry.USER
+            password.isEmpty() -> NcEntry.PASSWORD
+            else -> null
+        }
+        if (missing != null) editing = missing else actions.signInNextcloudTyped(user, password, keep)
+    }
+
+    when (shown) {
+        NcPage.ACCOUNT -> {
+            BackHandler { under = NcPage.FIRST }
+            SubPage(stringResource(R.string.nextcloud_account), onBack = { under = NcPage.FIRST }) {
+                item { ValueRow(stringResource(R.string.nextcloud_account), accountLine(state), onClick = null) }
+                item { Note(stringResource(R.string.nextcloud_browse_note)) }
             }
         }
-        if (state.homeSignedOut) {
-            // Home's account was in use and Home signed out: so is this app, until Home signs in again.
-            item { Note(stringResource(R.string.home_account_signed_out, stringResource(R.string.home_account_what_stays))) }
-            item {
-                Setting(
-                    title = stringResource(R.string.home_account_stop),
-                    value = stringResource(R.string.home_account_stop_note_signed_out),
-                    onClick = actions::stopHomeAccount,
-                )
+        NcPage.HELP -> {
+            BackHandler { under = NcPage.FIRST }
+            SubPage(stringResource(R.string.nextcloud_help_title), onBack = { under = NcPage.FIRST }) {
+                item { Note(stringResource(R.string.nextcloud_explain)) }
+                state.problem?.let { p -> item { Note(problemText(p)) } }
+                item {
+                    val checking = state.signIn == SignIn.CHECKING
+                    ValueRow(
+                        title = stringResource(if (checking) R.string.nextcloud_checking else R.string.nextcloud_test),
+                        value = stringResource(if (checking) R.string.nextcloud_checking_note else R.string.nextcloud_test_note),
+                        onClick = { tryTyped(keep = false) },
+                    )
+                }
+                if (state.signIn != SignIn.CHECKING) {
+                    item {
+                        val waiting = state.signIn == SignIn.WAITING
+                        ValueRow(
+                            title = stringResource(if (waiting) R.string.nextcloud_waiting else R.string.nextcloud_browser),
+                            value = stringResource(if (waiting) R.string.nextcloud_waiting_note else R.string.nextcloud_browser_note),
+                            onClick = {
+                                when {
+                                    waiting -> actions.cancelNextcloudSignIn()
+                                    state.typed.isEmpty() -> editing = NcEntry.ADDRESS
+                                    else -> actions.startNextcloudSignIn()
+                                }
+                            },
+                        )
+                    }
+                }
             }
-        } else if (state.user != null && state.fromHome) {
-            item { Note(stringResource(R.string.home_account_in_use, state.user, host(state.server))) }
-            item {
-                Setting(
-                    title = stringResource(R.string.nextcloud_folder),
-                    value = state.folder,
-                    onClick = { editing = NcEntry.FOLDER },
-                )
+        }
+        NcPage.FIRST -> SubPage(stringResource(R.string.nextcloud_name), onBack) {
+            val offerHome: LazyListScope.() -> Unit = {
+                if (state.homeOffered && !state.fromHome && !state.homeSignedOut) {
+                    item {
+                        ValueRow(
+                            title = stringResource(R.string.home_account_use),
+                            value = stringResource(R.string.home_account_use_note),
+                            onClick = actions::useHomeAccount,
+                        )
+                    }
+                    if (state.problem == NextcloudProblem.NOT_KEPT && state.user != null) {
+                        item { Note(stringResource(R.string.nextcloud_not_kept)) }
+                    }
+                }
             }
-            item { Note(stringResource(R.string.nextcloud_folder_note)) }
-            item { Note(stringResource(R.string.nextcloud_browse_note)) }
-            item {
-                Setting(
-                    title = stringResource(R.string.home_account_stop),
-                    value = stringResource(R.string.home_account_stop_note),
-                    onClick = actions::stopHomeAccount,
-                )
-            }
-        } else if (state.user != null) {
-            item {
-                Setting(
-                    title = stringResource(R.string.nextcloud_account),
-                    value = stringResource(R.string.nextcloud_signed_in_short, state.user, host(state.server)),
-                    onClick = {},
-                )
-            }
-            item {
-                Setting(
-                    title = stringResource(R.string.nextcloud_folder),
-                    value = state.folder,
-                    onClick = { editing = NcEntry.FOLDER },
-                )
-            }
-            item { Note(stringResource(R.string.nextcloud_folder_note)) }
-            item { Note(stringResource(R.string.nextcloud_browse_note)) }
-            item {
-                ArmedRow(
-                    title = stringResource(R.string.nextcloud_sign_out),
-                    armedTitle = stringResource(R.string.nextcloud_sign_out_armed),
-                    note = stringResource(R.string.nextcloud_sign_out_note),
-                    onConfirm = actions::signOutNextcloud,
-                )
-            }
-        } else {
-            item { Note(stringResource(R.string.nextcloud_explain)) }
-            item {
-                Setting(
-                    title = stringResource(R.string.settings_immich_address),
-                    value = state.typed.ifEmpty { stringResource(R.string.settings_not_set) },
-                    onClick = { editing = NcEntry.ADDRESS },
-                )
-            }
-            item {
-                Setting(
-                    title = stringResource(R.string.nextcloud_user),
-                    value = user.ifEmpty { stringResource(R.string.settings_not_set) },
-                    onClick = { editing = NcEntry.USER },
-                )
-            }
-            item {
-                Setting(
-                    title = stringResource(R.string.nextcloud_app_password),
-                    value = stringResource(if (password.isEmpty()) R.string.settings_not_set else R.string.nextcloud_password_typed),
-                    onClick = { editing = NcEntry.PASSWORD },
-                )
-            }
-            val ready = state.typed.isNotEmpty() && user.isNotBlank() && password.isNotEmpty() && state.signIn == SignIn.IDLE
-            state.problem?.let { p ->
+            if (state.homeSignedOut) {
+                // Home's account was in use and Home signed out: so is this app, until Home signs in again.
+                item { Note(stringResource(R.string.home_account_signed_out, stringResource(R.string.home_account_what_stays))) }
+                item {
+                    ValueRow(
+                        title = stringResource(R.string.home_account_stop),
+                        value = stringResource(R.string.home_account_stop_note_signed_out),
+                        onClick = actions::stopHomeAccount,
+                    )
+                }
+            } else if (connected) {
+                item {
+                    DoorRow(
+                        title = stringResource(R.string.nextcloud_account),
+                        value = accountLine(state),
+                        onClick = { under = NcPage.ACCOUNT },
+                    )
+                }
+                item {
+                    ValueRow(
+                        title = stringResource(R.string.nextcloud_folder),
+                        value = state.folder,
+                        onClick = { editing = NcEntry.FOLDER },
+                    )
+                }
+                if (backup.to == Destination.NEXTCLOUD) {
+                    backupRows { choosing = true }
+                } else {
+                    item { DoorRow(stringResource(R.string.settings_backup_page), backupElsewhere, onOpenBackup) }
+                }
+                offerHome()
+                item {
+                    if (state.fromHome) {
+                        ValueRow(
+                            title = stringResource(R.string.home_account_stop),
+                            value = stringResource(R.string.home_account_stop_note),
+                            onClick = actions::stopHomeAccount,
+                        )
+                    } else {
+                        ArmedRow(
+                            title = stringResource(R.string.nextcloud_sign_out),
+                            armedTitle = stringResource(R.string.nextcloud_sign_out_armed),
+                            note = stringResource(R.string.nextcloud_sign_out_note),
+                            onConfirm = actions::signOutNextcloud,
+                        )
+                    }
+                }
+            } else {
+                offerHome()
+                item {
+                    ValueRow(
+                        title = stringResource(R.string.settings_immich_address),
+                        value = state.typed.ifEmpty { stringResource(R.string.settings_not_set) },
+                        onClick = { editing = NcEntry.ADDRESS },
+                    )
+                }
+                item {
+                    ValueRow(
+                        title = stringResource(R.string.nextcloud_user),
+                        value = user.ifEmpty { stringResource(R.string.settings_not_set) },
+                        onClick = { editing = NcEntry.USER },
+                    )
+                }
+                item {
+                    ValueRow(
+                        title = stringResource(R.string.nextcloud_app_password),
+                        value = stringResource(if (password.isEmpty()) R.string.settings_not_set else R.string.nextcloud_password_typed),
+                        onClick = { editing = NcEntry.PASSWORD },
+                    )
+                }
+                state.problem?.let { p -> item { Note(problemText(p)) } }
+                item {
+                    OutlinedButtonMMD(
+                        onClick = {
+                            if (state.signIn == SignIn.WAITING) actions.cancelNextcloudSignIn() else tryTyped(keep = true)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp),
+                    ) {
+                        TextMMD(
+                            text = stringResource(
+                                when (state.signIn) {
+                                    SignIn.IDLE -> R.string.nextcloud_sign_in
+                                    SignIn.CHECKING -> R.string.nextcloud_checking
+                                    SignIn.WAITING -> R.string.nextcloud_waiting
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
                 item {
                     Note(
                         stringResource(
-                            when (p) {
-                                NextcloudProblem.PLAIN_HTTP -> R.string.nextcloud_plain_http
-                                NextcloudProblem.UNREACHABLE -> R.string.nextcloud_unreachable
-                                NextcloudProblem.REFUSED -> R.string.nextcloud_refused
-                                NextcloudProblem.NO_BROWSER -> R.string.nextcloud_no_browser
-                                NextcloudProblem.NOT_KEPT -> R.string.nextcloud_not_kept
-                                NextcloudProblem.TIMED_OUT -> R.string.nextcloud_timed_out
-                                NextcloudProblem.BAD_ADDRESS -> R.string.nextcloud_bad_address
-                                NextcloudProblem.NOT_FOUND -> R.string.nextcloud_not_found
-                                NextcloudProblem.CERTIFICATE -> R.string.nextcloud_certificate
-                                NextcloudProblem.NOT_NEXTCLOUD -> R.string.nextcloud_not_nextcloud
-                                NextcloudProblem.WRONG_PASSWORD -> R.string.nextcloud_wrong_password
-                                NextcloudProblem.OTHER -> R.string.nextcloud_other
-                                NextcloudProblem.TEST_GOOD -> R.string.nextcloud_test_good
+                            when (state.signIn) {
+                                SignIn.IDLE -> R.string.nextcloud_connect_help
+                                SignIn.CHECKING -> R.string.nextcloud_checking_note
+                                SignIn.WAITING -> R.string.nextcloud_waiting_note
                             },
                         ),
                     )
                 }
-            }
-            item {
-                Setting(
-                    title = stringResource(if (state.signIn == SignIn.CHECKING) R.string.nextcloud_checking else R.string.nextcloud_sign_in),
-                    value = stringResource(if (state.signIn == SignIn.CHECKING) R.string.nextcloud_checking_note else R.string.nextcloud_sign_in_note),
-                    onClick = { if (ready) actions.signInNextcloudTyped(user, password, keep = true) },
-                )
-            }
-            item {
-                Setting(
-                    title = stringResource(R.string.nextcloud_test),
-                    value = stringResource(R.string.nextcloud_test_note),
-                    onClick = { if (ready) actions.signInNextcloudTyped(user, password, keep = false) },
-                )
-            }
-            if (state.typed.isNotEmpty() && state.signIn != SignIn.CHECKING) {
-                item {
-                    Setting(
-                        title = stringResource(if (state.signIn == SignIn.WAITING) R.string.nextcloud_waiting else R.string.nextcloud_browser),
-                        value = stringResource(if (state.signIn == SignIn.WAITING) R.string.nextcloud_waiting_note else R.string.nextcloud_browser_note),
-                        onClick = {
-                            if (state.signIn == SignIn.WAITING) actions.cancelNextcloudSignIn() else actions.startNextcloudSignIn()
-                        },
-                    )
-                }
+                item { DoorRow(stringResource(R.string.nextcloud_more), value = null, onClick = { under = NcPage.HELP }) }
             }
         }
+    }
+    if (choosing) {
+        FoldersDialog(
+            choosable = backup.choosable,
+            chosen = backup.folders,
+            onDone = { onBackupFolders(it); choosing = false },
+            onDismiss = { choosing = false },
+        )
     }
     when (editing) {
         NcEntry.ADDRESS -> EntryDialog(
@@ -1015,13 +1071,40 @@ private fun NextcloudPage(state: NextcloudState, actions: NextcloudActions, onBa
 
 private enum class NcEntry { ADDRESS, USER, PASSWORD, FOLDER }
 
-/** A row that asks for a second tap before it acts; it stays armed until the next other touch, Back or leaving. */
+/** "ada on cloud.example.org", and that it is Home's when it is. */
+@Composable
+private fun accountLine(state: NextcloudState): String = stringResource(
+    if (state.fromHome) R.string.home_account_in_use else R.string.nextcloud_signed_in_short,
+    state.user.orEmpty(),
+    host(state.server),
+)
+
+@Composable
+private fun problemText(problem: NextcloudProblem): String = stringResource(
+    when (problem) {
+        NextcloudProblem.PLAIN_HTTP -> R.string.nextcloud_plain_http
+        NextcloudProblem.UNREACHABLE -> R.string.nextcloud_unreachable
+        NextcloudProblem.REFUSED -> R.string.nextcloud_refused
+        NextcloudProblem.NO_BROWSER -> R.string.nextcloud_no_browser
+        NextcloudProblem.NOT_KEPT -> R.string.nextcloud_not_kept
+        NextcloudProblem.TIMED_OUT -> R.string.nextcloud_timed_out
+        NextcloudProblem.BAD_ADDRESS -> R.string.nextcloud_bad_address
+        NextcloudProblem.NOT_FOUND -> R.string.nextcloud_not_found
+        NextcloudProblem.CERTIFICATE -> R.string.nextcloud_certificate
+        NextcloudProblem.NOT_NEXTCLOUD -> R.string.nextcloud_not_nextcloud
+        NextcloudProblem.WRONG_PASSWORD -> R.string.nextcloud_wrong_password
+        NextcloudProblem.OTHER -> R.string.nextcloud_other
+        NextcloudProblem.TEST_GOOD -> R.string.nextcloud_test_good
+    },
+)
+
+/** A row that asks for a second tap before it acts, and says then what it will do; it stays armed until the next other touch, Back or leaving. */
 @Composable
 private fun ArmedRow(title: String, armedTitle: String, note: String, onConfirm: () -> Unit) {
     var armed by rememberArmedFlag()
-    Setting(
+    ValueRow(
         title = if (armed) armedTitle else title,
-        value = note,
+        value = if (armed) note else null,
         onClick = {
             if (armed) {
                 armed = false

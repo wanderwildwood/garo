@@ -60,7 +60,7 @@
     <string name="cloud_all_files">All files</string>
     <string name="cloud_asking">Asking Nextcloud for its folders.</string>
     <string name="cloud_unreachable">Nextcloud could not be reached. It may be off, or the phone off the network it is on.</string>
-    <string name="cloud_refused">Nextcloud no longer accepts this phone\'s sign-in. Sign out and in again in settings.</string>
+    <string name="cloud_refused">Nextcloud no longer accepts this phone\'s sign-in. Disconnect and connect again in settings.</string>
     <string name="cloud_reading">Reading the folder from Nextcloud.</string>
     <string name="cloud_empty">There are no pictures, videos or folders here.</string>
     <!-- Viewer bar button, for a picture or video in Nextcloud -->
@@ -191,19 +191,21 @@
     <string name="nextcloud_name">Nextcloud</string>
     <!-- %1$s is the login name, %2$s the server, e.g. "anna on cloud.example.com" -->
     <string name="nextcloud_signed_in_short">%1$s on %2$s</string>
-    <string name="nextcloud_signed_out">Not signed in</string>
+    <string name="nextcloud_signed_out">Not connected</string>
     <string name="nextcloud_account">Account</string>
     <string name="nextcloud_folder">Folder in Nextcloud</string>
     <string name="nextcloud_folder_note">Pictures go into this folder of your Nextcloud files, each under its own folder\'s path on the phone, as Photos/Kompakt/DCIM/Camera. Folders that are missing are made.</string>
-    <string name="nextcloud_sign_out">Sign out</string>
-    <string name="nextcloud_sign_out_armed">Sign out — tap again</string>
+    <string name="nextcloud_sign_out">Disconnect</string>
+    <string name="nextcloud_sign_out_armed">Disconnect — tap again</string>
     <string name="nextcloud_sign_out_note">Deletes this phone\'s app password, on the server and here, stops backing up to Nextcloud, and deletes the pictures fetched from it to look at. Pictures already there stay.</string>
     <string name="nextcloud_browse_note">Your Nextcloud\'s folders show on the main screen under Nextcloud, to look through, share or save a copy to this phone. Nothing in Nextcloud is changed or deleted from here.</string>
-    <string name="nextcloud_explain">Type the address of your Nextcloud, your login name and an app password made for this phone. Press Test to see whether they work, then Sign in. Your Nextcloud password itself is never typed here.</string>
+    <string name="nextcloud_explain">Type the address of your Nextcloud, your login name and an app password made for this phone, then press Connect. Test says whether they work and keeps nothing. Your Nextcloud password itself is never typed here.</string>
     <string name="nextcloud_address_title">Nextcloud address</string>
     <string name="nextcloud_address_note">As you open Nextcloud in a browser, starting https://.</string>
-    <string name="nextcloud_sign_in">Sign in</string>
-    <string name="nextcloud_sign_in_note">Checks them with the server, then keeps them</string>
+    <string name="nextcloud_sign_in">Connect</string>
+    <string name="nextcloud_connect_help">Use an app password made in Nextcloud, not your own password.</string>
+    <string name="nextcloud_more">Help and other ways to connect</string>
+    <string name="nextcloud_help_title">Connecting</string>
     <string name="nextcloud_waiting">Waiting for the browser</string>
     <string name="nextcloud_waiting_note">Sign in there and grant access, then come back. Tap to stop waiting.</string>
     <string name="nextcloud_checking">Checking</string>
@@ -212,7 +214,7 @@
     <string name="nextcloud_browser_note">Opens Nextcloud\'s own sign-in page, and needs only the address</string>
     <string name="nextcloud_test">Test</string>
     <string name="nextcloud_test_note">Asks the server, and keeps nothing</string>
-    <string name="nextcloud_test_good">That works. Nothing was kept; press Sign in to keep it.</string>
+    <string name="nextcloud_test_good">That works. Nothing was kept; Connect keeps it.</string>
     <string name="nextcloud_password_typed">Typed</string>
     <string name="nextcloud_bad_address">That is not an address. Type the server\'s name, such as cloud.example.org.</string>
     <string name="nextcloud_not_found">That server could not be found. Check how the name is spelled.</string>
@@ -232,7 +234,7 @@
     <string name="home_account_use">Use the phone\'s Nextcloud account</string>
     <string name="home_account_use_note">The account Home is signed in to. Nothing to type.</string>
     <string name="home_account_in_use">%1$s on %2$s, from Home.</string>
-    <string name="home_account_stop">Stop using it</string>
+    <string name="home_account_stop">Disconnect</string>
     <string name="home_account_stop_note">Stops backing up to it and deletes the pictures fetched from it to look at. Home stays signed in.</string>
     <string name="home_account_stop_note_signed_out">Deletes the pictures fetched from it to look at and lets you sign in here yourself.</string>
     <string name="home_account_signed_out">Home is signed out of Nextcloud, so this app is too. Your %1$s stay on the phone.</string>
@@ -247,7 +249,7 @@
     <string name="backup_folders_photos_videos">%1$s. Photos and videos</string>
     <!-- %1$s is where the pictures go -->
     <string name="backup_failed">%1$s answered but would not take the pictures (full, perhaps); it will try again</string>
-    <string name="backup_refused_nextcloud">Nextcloud no longer accepts this phone\'s sign-in. Sign out and in again.</string>
+    <string name="backup_refused_nextcloud">Nextcloud no longer accepts this phone\'s sign-in. Disconnect and connect again.</string>
     <!-- The settings row and page that hold the servers and backing up -->
     <string name="settings_servers">Servers and backup</string>
     <string name="settings_servers_none">None set up</string>
@@ -441,7 +443,7 @@
     <string name="privacy_basis">The app gives the developer no personal data, so the developer needs no legal basis for it under the GDPR. What the app does on this phone, it does for you and for your own use. When it contacts a service or a server, it does so to provide a feature you use (Article 6(1)(b) GDPR).</string>
     <string name="privacy_kept">What the app keeps on this phone stays until you delete it, clear the app\'s data in Android\'s settings or uninstall the app. Anything saved, shared or synced outside the app stays there until it is removed there. How long a service or a server keeps a request is set by whoever runs it.</string>
     <string name="privacy_home">When Home, the author\'s launcher, is on the phone, the app follows its dark mode switch. It asks Home only whether dark mode is on, and the answer stays on the phone.</string>
-    <string name="legal_updated">Last updated 29 December 2026.</string>
+    <string name="legal_updated">Last updated 31 December 2026.</string>
     <!-- /shared-about -->
     <string name="settings_dark">Dark mode</string>
     <string name="page_arrow_previous">Previous page</string>

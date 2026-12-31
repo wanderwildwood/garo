@@ -166,16 +166,16 @@ and backing up can go there instead of Immich.
   deleted from here, and nothing in Nextcloud is changed.
 - A swipe down at the top of a folder, or of the main screen, asks Nextcloud again, and a line
   says "Asking Nextcloud…" and then "Up to date". Pictures fetched are kept in the app's cache
-  (up to 200 MB) and deleted on signing out.
+  (up to 200 MB) and deleted on disconnecting.
 
 Backing up goes to one place at a time, chosen under **Settings → Servers and backup → Back up
 → Send to** when both are set up.
 
-- **Signing in.** **Settings → Servers and backup → Nextcloud**, type the address
-  (`https://cloud.example.com`), then **Sign in**: Nextcloud's own sign-in page opens in the
-  browser. Sign in there and grant access; Pictures notices by itself and receives an app
-  password made for this phone. Your Nextcloud password is never typed into Pictures. A phone
-  without a browser can take a login name and an app password made in Nextcloud instead.
+- **Connecting.** **Settings → Servers and backup → Nextcloud**: the address
+  (`https://cloud.example.com`), your login name, an app password made in Nextcloud for this
+  phone, then **Connect**. Under **Help and other ways to connect**, **Test** asks the server
+  and keeps nothing, and **Sign in with the browser instead** opens Nextcloud's own sign-in
+  page: grant access there, and Pictures receives an app password made for this phone.
 - **Where pictures go.** Into a folder of your Nextcloud files, `Photos/Kompakt` unless you name
   another, each under its own folder's path on the phone: `Photos/Kompakt/DCIM/Camera/…`.
   Missing folders are made.
@@ -185,12 +185,12 @@ Backing up goes to one place at a time, chosen under **Settings → Servers and 
   Nothing on the server is ever written over or deleted.
 - **When.** The same choice as for Immich: on Wi-Fi while charging (the default), on any Wi-Fi,
   or on any network, and **Back up now**.
-- **Signing out** deletes the app password on the server and on the phone. The pictures already
+- **Disconnect** deletes the app password on the server and on the phone. The pictures already
   backed up stay.
 - **The phone's Nextcloud account.** When Home (the launcher) is signed in to a Nextcloud,
   the Nextcloud page offers **Use the phone's Nextcloud account**: nothing to type, and this
   app's own sign-in, if it had one, is signed out. The page then says whose account it is,
-  "ada on cloud.example.org, from Home.", and **Stop using it** goes back to the app's own
+  "ada on cloud.example.org, from Home.", and **Disconnect** goes back to the app's own
   sign-in. Pictures asks Home again each time it opens, before each backup and whenever Home
   says its account changed. When Home signs out, so does Pictures, with no error, and the
   account comes back by itself once Home signs in to it again.

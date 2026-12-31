@@ -7,12 +7,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.Settings
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -113,11 +109,15 @@ private fun opener(context: Context, intents: List<Intent>): Opener {
 }
 
 /**
- * "Opens pictures and videos", read again each time the app comes back — the answer is given
- * on Android's page, and returning from it is when it may have changed.
+ * Who opens pictures, read again each time the app comes back — the answer is given on
+ * Android's page, and returning from it is when it may have changed. Null until first read.
+ *
+ * Read by the settings screen, not by the row: a row that starts empty each time it comes back
+ * into the list is missing while a page turn is worked out, so the rows seemed to fit on one
+ * page, the turn went nowhere, and the last row could not be reached.
  */
 @Composable
-fun OpensRow() {
+fun rememberOpener(): Opener? {
     val context = LocalContext.current
     var round by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -131,13 +131,27 @@ fun OpensRow() {
             opener(context, asks(context))
         }
     }
+    return opener
+}
+
+/** "Opens pictures and videos": who does now, and a press to change it. */
+@Composable
+fun OpensRow(shown: Opener) {
+    val context = LocalContext.current
     var explain by remember { mutableStateOf<Opener?>(null) }
 
-    val shown = opener ?: return
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
+    ValueRow(
+        title = stringResource(R.string.settings_opens),
+        value = when (shown) {
+            Opener.Us -> stringResource(R.string.opens_us)
+            is Opener.Asks -> stringResource(R.string.opens_asks)
+            is Opener.Other -> stringResource(R.string.opens_other, shown.label)
+        },
+        // Nothing to do when pictures already open here.
+        onClick = if (shown == Opener.Us) {
+            null
+        } else {
+            {
                 when (shown) {
                     Opener.Us -> Unit
                     is Opener.Other -> explain = shown
@@ -147,18 +161,8 @@ fun OpensRow() {
                     }
                 }
             }
-            .padding(vertical = 12.dp),
-    ) {
-        TextMMD(text = stringResource(R.string.settings_opens), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-        TextMMD(
-            text = when (shown) {
-                Opener.Us -> stringResource(R.string.opens_us)
-                is Opener.Asks -> stringResource(R.string.opens_asks)
-                is Opener.Other -> stringResource(R.string.opens_other, shown.label)
-            },
-            style = MaterialTheme.typography.labelSmall,
-        )
-    }
+        },
+    )
 
     explain?.let { why ->
         EInkDialog(onDismiss = { explain = null }) {

@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 29 December 2026.
+Last updated 31 December 2026.
 
 Pictures reads the pictures on the phone to show them to you. If you give it an Immich server,
 it reads your albums and your timeline (every picture on your account) from that server. If you
@@ -75,8 +75,10 @@ Android's own save screen; the original is left as it was.
 
 ## Nextcloud
 
-**Settings → Servers and backup → Nextcloud** signs in with Nextcloud's own sign-in (Login Flow
-v2), the way Nextcloud's own apps do:
+**Settings → Servers and backup → Nextcloud** connects with the server's address, your login name
+and an **app password** you made in Nextcloud, typed into the app and sent only to that server.
+The other way, **Sign in with the browser instead** (under **Help and other ways to connect**),
+uses Nextcloud's own sign-in (Login Flow v2), the way Nextcloud's own apps do:
 
 - You type the server's address. The app asks that server for a sign-in page
   (`POST /index.php/login/v2`) and opens it in the browser. You sign in there, on Nextcloud's
@@ -85,12 +87,10 @@ v2), the way Nextcloud's own apps do:
   whether you have finished. When you have, Nextcloud hands the app your login name and an
   **app password** made for this phone alone. It shows in Nextcloud under Settings → Security →
   Devices & sessions, where it can be revoked at any time without touching your own password.
-- On a phone with no browser you can type a login name and an app password you made there
-  yourself instead.
 - The app password is checked once against your files (`PROPFIND` on your own folder) and then
   kept **sealed with a key in the phone's hardware-backed keystore** (`backup/Secrets.kt`), which
   cannot be exported and is not backed up. If that key is ever lost, the app simply asks you to
-  sign in again.
+  connect again.
 - Backing up to Nextcloud uses WebDAV under `remote.php/dav/files/<you>/`, into the folder you
   name (`Photos/Kompakt` until you change it), each picture under its own folder's path on the
   phone (`Photos/Kompakt/DCIM/Camera/…`). Four kinds of request and nothing else: `PROPFIND` to
@@ -107,7 +107,7 @@ v2), the way Nextcloud's own apps do:
   signed with Home's own certificate (`backup/HomeAccount.kt`). Nothing goes over the network for
   this. Pictures keeps the choice (server and login name) and a sealed copy of the app password,
   taken again from Home each time the app opens and before each backup, and deleted when Home
-  signs out, is uninstalled, or holds another account, or when you press **Stop using it**.
+  signs out, is uninstalled, or holds another account, or when you press **Disconnect**.
   The app password stays Home's: Pictures never deletes it on the server.
 - To Nextcloud, videos in the chosen folders go too; to Immich only photos, as before.
 - The address has to be `https://`: Android blocks unencrypted traffic for this app.
@@ -122,10 +122,10 @@ v2), the way Nextcloud's own apps do:
   pictures. The calls are in `cloud/CloudFiles.kt`.
 - What browsing keeps: the folder lists only in memory, while the app runs; the small pictures
   and the originals opened, shared or saved, in the app's cache (`nextcloud/`, up to 200 MB,
-  which Android may clear), deleted when you sign out. **Save to this phone** writes a copy where
+  which Android may clear), deleted when you disconnect. **Save to this phone** writes a copy where
   you choose in Android's own save screen, which needs no permission; **Share** hands a
   copy to the app you choose, through a link only that app can read.
-- **Sign out** deletes the app password on the server (if the server can be reached) and on the
+- **Disconnect** deletes the app password on the server (if the server can be reached) and on the
   phone, forgets what was backed up there, and deletes the pictures fetched from it to look at.
   The pictures already on the server stay.
 
