@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bilder</string>
+
+    <!-- ============================================================ -->
+    <!-- Folders: the first screen, every folder that holds a picture -->
+
+    <!-- Cog button in the top bar, read aloud by a screen reader -->
+    <string name="folders_cd_settings">Einstellungen</string>
+    <!-- Under a folder's name -->
+    <plurals name="folders_count">
+        <item quantity="one">%d Bild</item>
+        <item quantity="other">%d Bilder</item>
+    </plurals>
+    <!-- Under a folder's name when it holds videos -->
+    <plurals name="folders_videos">
+        <item quantity="one">%d Video</item>
+        <item quantity="other">%d Videos</item>
+    </plurals>
+    <!-- Both: %1$s is "3 pictures", %2$s is "2 videos" -->
+    <string name="folders_both">%1$s, %2$s</string>
+    <!-- Before the permission has been asked for -->
+    <string name="folders_need_permission">Um deine Bilder anzuzeigen, braucht diese App Androids Berechtigung zum Lesen von Fotos und Medien. Sie liest nur die Bilder.</string>
+    <!-- Button (verb) -->
+    <string name="folders_allow">Bilder erlauben</string>
+    <!-- After the permission was refused and Android will not ask again -->
+    <string name="folders_refused">Das Telefon fragt nicht mehr. Die Berechtigung zum Lesen von Bildern kann in den Einstellungen dieser App unter „Berechtigungen“ erteilt werden.</string>
+    <!-- Button (verb): opens Android's page for this app -->
+    <string name="folders_open_app_settings">App-Einstellungen öffnen</string>
+    <string name="folders_none">Auf diesem Telefon gibt es noch keine Bilder.</string>
+    <!-- The first row, above the folders: every picture on the phone in one list, by date -->
+    <string name="folders_all">Alle Bilder</string>
+    <!-- A folder row once held: a second tap hides it from the list -->
+    <string name="folders_hide_armed">Diesen Ordner ausblenden — tippe erneut</string>
+    <!-- Heading over the phone's own folders, shown only when an Immich server is set -->
+    <string name="folders_on_phone">Auf dem Telefon</string>
+    <!-- Heading over the albums from the Immich server. Immich is a product name -->
+    <string name="folders_immich">Immich</string>
+    <!-- Every picture on the Immich account, in or out of albums, as Immich's own timeline -->
+    <string name="immich_timeline">Zeitleiste</string>
+    <string name="immich_asking">Immich wird nach seinen Alben gefragt.</string>
+    <string name="immich_unreachable">Immich ist nicht erreichbar. Es ist vielleicht aus, oder das Telefon ist nicht im Netzwerk, in dem es steht.</string>
+    <string name="immich_unreachable_last_seen">Immich ist nicht erreichbar; dies sind die Alben, wie sie zuletzt waren.</string>
+    <string name="immich_refused">Immich hat den Schlüssel nicht akzeptiert. Er kann in den Einstellungen geändert werden.</string>
+    <string name="immich_no_albums">Auf Immich gibt es keine Alben mit Bildern.</string>
+    <!-- In place of a grid while an album's pictures are being fetched -->
+    <string name="immich_reading_album">Das Album wird von Immich gelesen.</string>
+    <string name="pull_asking">Immich wird gefragt…</string>
+    <string name="pull_up_to_date">Aktuell</string>
+    <string name="pull_unreachable">Immich war nicht erreichbar; dies sind die Bilder, wie sie zuletzt waren.</string>
+    <string name="pull_asking_nextcloud">Nextcloud wird gefragt…</string>
+    <string name="pull_unreachable_nextcloud">Nextcloud war nicht erreichbar; dies ist der Ordner, wie er zuletzt war.</string>
+    <string name="pull_asking_both">Immich und Nextcloud werden gefragt…</string>
+    <string name="pull_unreachable_both">Ein Server war nicht erreichbar; dies ist der Stand zuletzt.</string>
+    <string name="pull_refused_both">Ein Server hat die Anmeldung dieses Telefons nicht akzeptiert. Siehe Einstellungen.</string>
+
+    <!-- Browsing Nextcloud. The heading on the main screen, over its folders -->
+    <string name="folders_nextcloud">Nextcloud</string>
+    <!-- The row on the main screen that opens the top of the Nextcloud, every folder in it -->
+    <string name="cloud_all_files">Alle Dateien</string>
+    <string name="cloud_asking">Nextcloud wird nach seinen Ordnern gefragt.</string>
+    <string name="cloud_unreachable">Nextcloud ist nicht erreichbar. Es ist vielleicht aus, oder das Telefon ist nicht im Netzwerk, in dem es steht.</string>
+    <string name="cloud_refused">Nextcloud akzeptiert die Anmeldung dieses Telefons nicht mehr. Melde dich in den Einstellungen ab und wieder an.</string>
+    <string name="cloud_reading">Der Ordner wird von Nextcloud gelesen.</string>
+    <string name="cloud_empty">Hier gibt es keine Bilder, Videos oder Ordner.</string>
+    <!-- Viewer bar button, for a picture or video in Nextcloud -->
+    <string name="viewer_cd_save">Auf dieses Telefon speichern</string>
+    <!-- On a video in the grid whose length is not known, where the length would be -->
+    <string name="grid_video">Video</string>
+    <string name="cloud_fetching">Wird von Nextcloud abgerufen…</string>
+    <string name="cloud_saved">Gespeichert</string>
+    <string name="cloud_save_failed">Es konnte nicht auf dieses Telefon gespeichert werden.</string>
+    <string name="cloud_fetch_failed">Es konnte nicht von Nextcloud abgerufen werden.</string>
+    <!-- Details dialog: the folder in Nextcloud a picture is in -->
+    <string name="info_nextcloud_folder">In Nextcloud</string>
+    <!-- Folder name for pictures at the very top of the phone's own storage, which have no folder -->
+    <string name="folder_root_phone">Telefon</string>
+    <!-- Folder name for pictures at the very top of a memory card -->
+    <string name="folder_root_card">Karte</string>
+    <!-- Added after a folder's name when it is on a memory card and another folder has the same name, e.g. "Camera · card" -->
+    <string name="folder_on_card">Karte</string>
+
+    <!-- ============================================================ -->
+    <!-- Grid: one folder's pictures -->
+
+    <!-- Back arrow in the top bar, read aloud by a screen reader -->
+    <string name="grid_cd_back">Zurück zu den Ordnern</string>
+    <string name="grid_delete">%d löschen</string>
+
+    <!-- ============================================================ -->
+    <!-- Viewer: one picture on the whole screen -->
+
+    <!-- Top bar title. %1$d is the picture's place in the folder, %2$d how many there are -->
+    <string name="viewer_position">%1$d von %2$d</string>
+    <!-- Top bar buttons, read aloud by a screen reader -->
+    <string name="viewer_cd_back">Zurück</string>
+    <string name="viewer_cd_info">Details</string>
+    <string name="viewer_cd_share">Teilen</string>
+    <string name="viewer_cd_delete">Löschen</string>
+    <!-- Video player -->
+    <string name="video_close">Schließen</string>
+    <!-- Buttons that skip back and on by ten seconds -->
+    <string name="video_back_ten">−10 s</string>
+    <string name="video_on_ten">+10 s</string>
+    <!-- Read aloud by a screen reader -->
+    <string name="video_cd_play">Abspielen</string>
+    <string name="video_cd_pause">Pause</string>
+    <string name="video_failed">Dieses Video kann auf diesem Telefon nicht abgespielt werden.</string>
+    <string name="viewer_failed">Dieses Bild konnte nicht geöffnet werden. Es hat vielleicht ein Format, das dieses Telefon nicht lesen kann, oder es ist nicht mehr da.</string>
+    <string name="viewer_failed_denied">Bilder durfte dieses Bild nicht lesen. Öffne es erneut aus der App, die es gesendet hat.</string>
+    <string name="viewer_failed_gone">Dieses Bild ist nicht mehr da, oder die App, die es gesendet hat, hat es zurückgenommen.</string>
+    <!-- Toast when nothing on the phone can receive a shared picture -->
+    <string name="share_title">Mit einer App senden</string>
+    <string name="share_none">Keine App auf diesem Telefon kann dieses Bild annehmen.</string>
+    <string name="share_none_many">Keine App auf diesem Telefon kann diese Bilder annehmen.</string>
+    <string name="viewer_no_share">Nichts auf diesem Telefon kann ein Bild annehmen.</string>
+
+    <!-- Details dialog -->
+    <!-- The date the camera recorded -->
+    <string name="info_taken">Aufgenommen</string>
+    <!-- When no camera date is known: the date the file was written, which may be much later -->
+    <string name="info_saved">Auf dem Telefon gespeichert</string>
+    <!-- For a picture on the Immich server with no camera date: only when its file was made, which may be when it was copied -->
+    <string name="info_file_date">Dateidatum, nicht Aufnahmezeit</string>
+    <string name="info_size">Größe</string>
+    <!-- Width by height in pixels. %1$d width, %2$d height -->
+    <string name="info_dimensions">%1$d × %2$d</string>
+    <string name="info_folder">Ordner</string>
+    <!-- A video's running time -->
+    <string name="info_length">Länge</string>
+    <!-- For a picture on the Immich server: the album it was opened from -->
+    <string name="info_album">Immich-Album</string>
+    <string name="info_camera">Kamera</string>
+    <!-- Button (verb) -->
+    <!-- Button (verb): opens the picture's folder in the phone's file manager -->
+    <string name="info_show_folder">In Dateien anzeigen</string>
+    <string name="info_close">Schließen</string>
+
+    <!-- ============================================================ -->
+    <!-- Choosing pictures for another app, e.g. an attachment in Email -->
+
+    <!-- Top bar title when the other app takes one picture -->
+    <string name="pick_title_one">Ein Bild auswählen</string>
+    <!-- Top bar title when it takes several -->
+    <string name="pick_title_several">Bilder auswählen</string>
+    <!-- Close button in the top bar, read aloud by a screen reader: leaves without choosing -->
+    <string name="pick_cd_cancel">Abbrechen</string>
+    <!-- Top bar button once pictures are marked. %d is how many; it sends them to the app that asked -->
+    <string name="pick_send">%d auswählen</string>
+    <!-- When the asking app takes only kinds of picture this phone has none of -->
+    <string name="pick_none_fit">Keines der Bilder hier ist von einer Art, die diese App annehmen kann.</string>
+
+    <!-- ============================================================ -->
+    <!-- Settings screen -->
+
+    <string name="settings_title">Einstellungen</string>
+    <!-- Top bar buttons, read aloud by a screen reader -->
+    <string name="settings_cd_close">Schließen</string>
+    <string name="settings_cd_about">Über</string>
+    <string name="settings_folder_order">Ordner</string>
+    <string name="settings_picture_order">Bilder in einem Ordner</string>
+    <string name="settings_per_row">Bilder pro Zeile</string>
+    <string name="settings_turn">Mit dem Telefon zur Seite drehen</string>
+    <!-- Order values, shown under the two rows above -->
+    <string name="order_newest_first">Neueste zuerst</string>
+    <string name="order_oldest_first">Älteste zuerst</string>
+    <string name="order_name">Nach Name</string>
+    <!-- Folders hidden by hand, and the dialog that brings them back -->
+    <string name="settings_opens">Öffnet Bilder und Videos</string>
+    <string name="opens_us">Bilder</string>
+    <string name="opens_asks">Android fragt welche App. Tippe, dann wähle Bilder und Immer</string>
+    <string name="opens_other">%1$s, eine andere App. Tippe für die Änderung</string>
+    <string name="opens_other_note">Android öffnet sie ohne Nachfrage in einer anderen App, %1$s, weil sie einmal mit „Immer“ gewählt wurde. Tippe auf der nächsten Seite auf „Standardeinstellungen löschen“, komm zurück und tippe erneut auf diese Zeile.</string>
+    <string name="opens_other_open">Diese Seite öffnen</string>
+    <string name="opens_nothing_note">Bilder sieht noch kein Bild auf dem Telefon, um danach zu fragen. Wenn zum ersten Mal eines aus Dateien, einer E-Mail oder einer Nachricht geöffnet wird, fragt Android welche App: wähle Bilder und Immer.</string>
+    <string name="settings_hidden">Ausgeblendete Ordner</string>
+    <plurals name="settings_hidden_count">
+        <item quantity="one">%d Ordner</item>
+        <item quantity="other">%d Ordner</item>
+    </plurals>
+    <string name="hidden_note">Tippe einen an, um ihn wieder anzuzeigen. Halte einen Ordner in der Liste gedrückt, um ihn auszublenden.</string>
+    <!-- Immich rows. Immich is a product name; API key is its own term -->
+    <string name="settings_immich_server">Immich-Server</string>
+    <string name="settings_immich_key">Immich-API-Schlüssel</string>
+    <string name="settings_not_set">Nicht festgelegt</string>
+    <!-- Value of the key row once a key is saved; the key itself is never shown -->
+    <string name="settings_key_set">Festgelegt</string>
+    <string name="settings_immich_server_note">Seine Adresse, so wie die Immich-App sie hat, beginnend mit https://.</string>
+    <string name="settings_immich_key_note">Erstellt in Immich unter Kontoeinstellungen, API-Schlüssel. Er muss Alben und Assets lesen und Assets anzeigen können; zum Sichern auch Assets hochladen können.</string>
+    <!-- Nextcloud. A product name -->
+    <string name="nextcloud_name">Nextcloud</string>
+    <!-- %1$s is the login name, %2$s the server, e.g. "anna on cloud.example.com" -->
+    <string name="nextcloud_signed_in_short">%1$s auf %2$s</string>
+    <string name="nextcloud_signed_out">Nicht angemeldet</string>
+    <string name="nextcloud_account">Konto</string>
+    <string name="nextcloud_folder">Ordner in Nextcloud</string>
+    <string name="nextcloud_folder_note">Bilder landen in diesem Ordner deiner Nextcloud-Dateien, jedes unter dem Pfad seines Ordners auf dem Telefon, etwa Fotos/Kompakt/DCIM/Camera. Fehlende Ordner werden angelegt.</string>
+    <string name="nextcloud_sign_out">Abmelden</string>
+    <string name="nextcloud_sign_out_armed">Abmelden — tippe erneut</string>
+    <string name="nextcloud_sign_out_note">Löscht das App-Passwort dieses Telefons auf dem Server und hier, beendet das Sichern nach Nextcloud und löscht die von dort zum Ansehen abgerufenen Bilder. Bilder, die schon dort sind, bleiben.</string>
+    <string name="nextcloud_browse_note">Die Ordner deiner Nextcloud erscheinen im Hauptbildschirm unter Nextcloud, zum Durchsehen, Teilen oder Speichern einer Kopie auf diesem Telefon. In Nextcloud wird von hier nichts geändert oder gelöscht.</string>
+    <string name="nextcloud_explain">Gib die Adresse deiner Nextcloud, deinen Anmeldenamen und ein für dieses Telefon erstelltes App-Passwort ein. Tippe auf Testen, um zu prüfen, ob sie funktionieren, dann auf Anmelden. Dein Nextcloud-Passwort selbst wird hier nie eingegeben.</string>
+    <string name="nextcloud_address_title">Nextcloud-Adresse</string>
+    <string name="nextcloud_address_note">So wie du Nextcloud im Browser öffnest, beginnend mit https://.</string>
+    <string name="nextcloud_sign_in">Anmelden</string>
+    <string name="nextcloud_sign_in_note">Prüft sie beim Server und behält sie dann</string>
+    <string name="nextcloud_waiting">Warten auf den Browser</string>
+    <string name="nextcloud_waiting_note">Melde dich dort an und erteile Zugriff, dann komm zurück. Tippe, um das Warten zu beenden.</string>
+    <string name="nextcloud_checking">Wird geprüft</string>
+    <string name="nextcloud_checking_note">Der Server wird gefragt</string>
+    <string name="nextcloud_browser">Stattdessen mit dem Browser anmelden</string>
+    <string name="nextcloud_browser_note">Öffnet Nextclouds eigene Anmeldeseite und braucht nur die Adresse</string>
+    <string name="nextcloud_test">Testen</string>
+    <string name="nextcloud_test_note">Fragt den Server und behält nichts</string>
+    <string name="nextcloud_test_good">Das funktioniert. Nichts wurde behalten; tippe auf Anmelden, um es zu behalten.</string>
+    <string name="nextcloud_password_typed">Eingegeben</string>
+    <string name="nextcloud_bad_address">Das ist keine Adresse. Gib den Namen des Servers ein, etwa cloud.example.org.</string>
+    <string name="nextcloud_not_found">Dieser Server konnte nicht gefunden werden. Prüfe die Schreibweise des Namens.</string>
+    <string name="nextcloud_certificate">Das Zertifikat des Servers war nicht vertrauenswürdig, daher wurde nichts an ihn gesendet. Prüfe die Adresse.</string>
+    <string name="nextcloud_not_nextcloud">Diese Adresse antwortete, aber nicht als Nextcloud.</string>
+    <string name="nextcloud_wrong_password">Der Server hat diesen Anmeldenamen und dieses Passwort abgelehnt. Verwende ein in den Sicherheitseinstellungen von Nextcloud erstelltes App-Passwort.</string>
+    <string name="nextcloud_other">Der Server antwortete auf eine Weise, die Bilder nicht versteht. Versuche es gleich noch einmal.</string>
+    <string name="nextcloud_user">Anmeldename</string>
+    <string name="nextcloud_user_note">Der Name, mit dem du dich bei Nextcloud anmeldest.</string>
+    <string name="nextcloud_app_password">App-Passwort</string>
+    <string name="nextcloud_app_password_how">Erstellt in Nextcloud unter Einstellungen, Sicherheit, Geräte und Sitzungen: Neues App-Passwort erstellen. Nicht dein Nextcloud-Passwort.</string>
+    <string name="nextcloud_plain_http">Die Adresse muss mit https:// beginnen. Bilder sendet keine Bilder oder Passwörter unverschlüsselt.</string>
+    <string name="nextcloud_unreachable">Nextcloud war unter dieser Adresse nicht erreichbar.</string>
+    <string name="nextcloud_refused">Nextcloud hat die Anmeldung nicht akzeptiert.</string>
+    <string name="nextcloud_no_browser">Auf diesem Telefon gibt es keinen Browser zum Anmelden. Gib stattdessen ein App-Passwort ein.</string>
+    <string name="nextcloud_not_kept">Das App-Passwort konnte auf diesem Telefon nicht sicher aufbewahrt werden und wurde daher nicht behalten.</string>
+    <string name="home_account_use">Das Nextcloud-Konto des Telefons verwenden</string>
+    <string name="home_account_use_note">Das Konto, bei dem Home angemeldet ist. Nichts einzugeben.</string>
+    <string name="home_account_in_use">%1$s auf %2$s, von Home.</string>
+    <string name="home_account_stop">Nicht mehr verwenden</string>
+    <string name="home_account_stop_note">Beendet das Sichern dorthin und löscht die von dort zum Ansehen abgerufenen Bilder. Home bleibt angemeldet.</string>
+    <string name="home_account_stop_note_signed_out">Löscht die von dort zum Ansehen abgerufenen Bilder und lässt dich hier selbst anmelden.</string>
+    <string name="home_account_signed_out">Home ist von Nextcloud abgemeldet, diese App also auch. Deine %1$s bleiben auf dem Telefon.</string>
+    <string name="home_account_what_stays">Bilder</string>
+    <string name="nextcloud_timed_out">Die Anmeldung hat länger gedauert, als Nextcloud erlaubt. Versuche es erneut.</string>
+    <!-- Both servers set up: %1$s and %2$s are Immich and Nextcloud -->
+    <string name="settings_servers_both">%1$s und %2$s</string>
+    <!-- The row that picks where backing up goes, when both servers are set up -->
+    <string name="settings_backup_to">Senden an</string>
+    <!-- %1$s is the list of folders -->
+    <string name="backup_folders_photos">%1$s. Nur Fotos</string>
+    <string name="backup_folders_photos_videos">%1$s. Fotos und Videos</string>
+    <!-- %1$s is where the pictures go -->
+    <string name="backup_failed">%1$s hat geantwortet, aber die Bilder nicht angenommen (vielleicht voll); es wird später erneut versucht</string>
+    <string name="backup_refused_nextcloud">Nextcloud akzeptiert die Anmeldung dieses Telefons nicht mehr. Melde dich ab und wieder an.</string>
+    <!-- The settings row and page that hold the servers and backing up -->
+    <string name="settings_servers">Server und Sicherung</string>
+    <string name="settings_servers_none">Keine eingerichtet</string>
+    <!-- %1$s is where the pictures go, e.g. Immich -->
+    <string name="settings_servers_backing_up">Sicherung nach %1$s</string>
+    <!-- The Immich server's own page in settings -->
+    <string name="immich_name">Immich</string>
+    <string name="settings_cd_back">Zurück</string>
+    <string name="settings_immich_page_note">Immichs Alben und Zeitleiste erscheinen unter den Ordnern des Telefons, und die Bilder des Telefons können dorthin gesichert werden.</string>
+    <string name="settings_immich_address">Adresse</string>
+    <!-- Backing up, on its own page in settings -->
+    <string name="settings_backup_page">Sichern</string>
+    <string name="settings_backup_needs_server">Richte zuerst Immich oder Nextcloud ein</string>
+    <!-- %1$s is where the pictures go, e.g. Immich -->
+    <string name="settings_backup_on_to">Ein, nach %1$s</string>
+    <string name="settings_backup_off_short">Aus</string>
+    <!-- %1$s is where the pictures go, e.g. Immich -->
+    <string name="settings_backup">Nach %1$s sichern</string>
+    <string name="backup_off">Aus. Die Bilder bleiben nur auf dem Telefon.</string>
+    <string name="settings_backup_folders">Gesicherte Ordner</string>
+    <string name="backup_folder_dcim">Kamera (DCIM)</string>
+    <string name="backup_folders_note">Alles in einem gewählten Ordner und seinen Unterordnern wird hochgeladen: sowohl die schon vorhandenen Bilder als auch neue.</string>
+    <!-- %1$d backed up, %2$d camera pictures on the phone -->
+    <string name="backup_some">%1$d von %2$d gesichert</string>
+    <!-- %1$d camera pictures, all backed up -->
+    <string name="backup_all">Alle %1$d gesichert</string>
+    <string name="backup_nothing">Die gewählten Ordner haben noch keine Bilder.</string>
+    <!-- %1$s is a date and time -->
+    <string name="backup_last_run">Zuletzt geprüft %1$s</string>
+    <!-- %1$s is where the pictures go, e.g. Immich -->
+    <string name="backup_unreachable">%1$s ist in diesem Netzwerk gerade nicht erreichbar; es wird später erneut versucht</string>
+    <string name="backup_soon">Es beginnt in Kürze</string>
+    <plurals name="backup_skipped">
+        <item quantity="one">%1$d Bild konnte nicht gesichert werden (der Server nahm es nicht an oder es konnte nicht gelesen werden); es wird erneut versucht, wenn es sich ändert oder bei „Jetzt sichern“</item>
+        <item quantity="other">%1$d Bilder konnten nicht gesichert werden (der Server nahm sie nicht an oder sie konnten nicht gelesen werden); jedes wird erneut versucht, wenn es sich ändert oder bei „Jetzt sichern“</item>
+    </plurals>
+    <string name="backup_waiting_charger">Warten auf das Ladegerät</string>
+    <string name="backup_waiting_wifi_charging">Warten auf WLAN und das Ladegerät</string>
+    <string name="backup_waiting_wifi">Warten auf WLAN</string>
+    <string name="backup_waiting_network">Warten auf ein Netzwerk</string>
+    <string name="backup_refused">Immich hat einen Upload mit diesem Schlüssel nicht angenommen. Er braucht die Berechtigung, Assets hochzuladen.</string>
+    <string name="settings_backup_when">Hochladen</string>
+    <string name="backup_when_wifi_charging">Bei WLAN, während des Ladens</string>
+    <string name="backup_when_wifi">Bei WLAN</string>
+    <string name="backup_when_any">In jedem Netzwerk, auch mobile Daten</string>
+    <string name="settings_backup_now">Jetzt sichern</string>
+    <string name="settings_backup_now_note">Sofort, über welches Netzwerk das Telefon gerade hat</string>
+    <string name="settings_forget_server">Immich-Server vergessen</string>
+    <!-- The same row once pressed: the action, a dash, and "tap again" -->
+    <string name="settings_forget_server_armed">Immich-Server vergessen — tippe erneut</string>
+    <string name="settings_forget_server_note">Entfernt die Adresse, den Schlüssel und die von dort behaltenen Bilder und beendet das Sichern. Auf dem Server ändert sich nichts.</string>
+    <!-- Buttons in the entry dialog -->
+    <string name="entry_cancel">Abbrechen</string>
+    <string name="entry_save">Speichern</string>
+    <!-- The eye beside the key, read aloud by a screen reader -->
+    <string name="entry_show_key">Schlüssel anzeigen</string>
+    <string name="entry_hide_key">Schlüssel verbergen</string>
+
+    <!-- ============================================================ -->
+    <!-- About dialog. Keep the names of the app, people, projects and licences as they are -->
+
+    <!-- Heading. %1$s is the version number, e.g. 0.1.0 -->
+    <string name="about_title">Bilder %1$s</string>
+    <string name="about_what">Die Bilder auf dem Telefon, nach Ordner, seitenweise, zum Zuschneiden, Drehen oder Beschriften. Mit deinem eigenen Immich- oder Nextcloud-Server auch dessen Bilder, und die Kamera dorthin gesichert.</string>
+    <string name="about_privacy_head">Datenschutz</string>
+    <string name="about_privacy">Bilder liest die Bilder auf diesem Telefon, um sie anzuzeigen. Es geht nur online zu den Servern, die du eingerichtet hast (Immich für seine Alben; Nextcloud, um die Bilder in deinen eigenen Ordnern dort anzuzeigen; und beide, um die gewählten Ordner zu sichern), sowie für „Per Berührung teilen“ und „Per Berührung empfangen“, die ein Bild an ein Telefon im selben WLAN weitergeben und nirgendwohin sonst. Deine Anmeldedaten bleiben auf diesem Telefon. Das Durchsehen von Nextcloud liest nur: Es ändert und löscht dort nichts und behält nur kleine Kopien im Cache der App, die beim Abmelden gelöscht werden. Nichts wird an den Hersteller der App gesendet. Es gibt keine Werbung, keine Analysen und kein Tracking. Sicherungen und Exporte gehen nur dorthin, wo du sie speichern willst. „Lamas füttern“ in „Über“ öffnet eine Spendenseite (square.link) in deinem Browser, nur wenn du darauf drückst. Die App sendet nichts dorthin; wenn du spendest, wird die Zahlung auf dieser Seite von Square abgewickelt, nicht von dieser App.</string>
+    <string name="about_terms_head">Bedingungen</string>
+    <string name="about_terms">Diese App ist freie Software unter der GNU General Public License, Version 3 only. Sie kommt ohne Gewährleistung: Nutzung auf eigenes Risiko. Eine Spende über „Lamas füttern“ ist freiwillig und schaltet nichts frei: Die App ist mit oder ohne Spende dieselbe.</string>
+    <string name="about_after">Nach Fossify Gallery, GPL 3.0, dessen Sortierung von Ordnern und Bildern dies bewahrt.</string>
+    <string name="about_icons">Symbole von Material Symbols, Apache 2.0</string>
+    <!-- The donation link label, beside a drawing of a llama. A fixed phrase: a verb and an object, so the reader knows what pressing it does -->
+    <string name="about_feed_the_llamas">Lamas füttern</string>
+    <!-- Button that closes the About dialog -->
+    <string name="licences_title">Lizenzen</string>
+    <string name="licences_source_head">Quellcode</string>
+    <string name="licences_no_text">%s benötigt hier keinen Lizenztext.</string>
+    <string name="licences_source">Quelle: %1$s</string>
+    <string name="licences_licence">Bilder ist freie Software unter der GNU General Public License, Version 3 only. Copyright wander wildwood.</string>
+    <string name="about_no_browser_address">Es ist kein Browser installiert. Die Adresse lautet %1$s.</string>
+    <string name="about_close">Schließen</string>
+
+    <!-- Editing a picture -->
+    <string name="edit_label">Bild bearbeiten</string>
+    <string name="viewer_cd_edit">Bearbeiten</string>
+    <string name="viewer_save">Speichern</string>
+    <string name="viewer_from">%1$s · %2$s</string>
+    <string name="edit_title">Bearbeiten</string>
+    <string name="edit_saving">Wird gespeichert…</string>
+    <string name="edit_saved">Gespeichert</string>
+    <string name="edit_failed">Dieses Bild konnte nicht geöffnet oder gespeichert werden.</string>
+    <string name="edit_cd_close">Schließen</string>
+    <string name="edit_save">Speichern</string>
+    <string name="edit_crop">Zuschneiden</string>
+    <string name="edit_draw">Zeichnen</string>
+    <string name="edit_size">Größe</string>
+    <string name="edit_shape_free">Frei</string>
+    <string name="edit_shape_square">Quadrat</string>
+    <string name="edit_shape_4_3">4:3</string>
+    <string name="edit_shape_16_9">16:9</string>
+    <string name="edit_turn">Drehen</string>
+    <string name="edit_mirror">Spiegeln</string>
+    <string name="edit_straighten">%1$d°</string>
+    <string name="edit_pen">Stift</string>
+    <string name="edit_words">Text</string>
+    <string name="edit_undo">Rückgängig</string>
+    <string name="edit_black">Schwarz</string>
+    <string name="edit_white">Weiß</string>
+    <string name="edit_thin">Dünn</string>
+    <string name="edit_thick">Dick</string>
+    <string name="edit_pen_note">Mit dem Finger auf dem Bild zeichnen.</string>
+    <string name="edit_words_note">Tippe dorthin, wo der Text beginnen soll.</string>
+    <string name="edit_words_title">Text für das Bild</string>
+    <string name="edit_place">Platzieren</string>
+    <string name="edit_cancel">Abbrechen</string>
+    <string name="edit_size_as_is">Wie es ist</string>
+    <string name="edit_size_long">%1$d auf der langen Seite</string>
+    <string name="edit_size_note">Für eine Nachricht oder E-Mail reichen 1600 aus.</string>
+    <string name="edit_leave_title">Ohne Speichern verlassen?</string>
+    <string name="edit_keep_editing">Weiter bearbeiten</string>
+    <string name="edit_discard">Verlassen</string>
+    <string name="tap_service_description">Per Berührung teilen</string>
+    <string name="tap_title">Per Berührung teilen</string>
+    <string name="tap_choice_app">Mit einer App senden</string>
+    <string name="tap_choice_tap">Per Berührung teilen</string>
+    <string name="tap_preparing">Das Bild wird vorbereitet.</string>
+    <string name="tap_ready">Halte die Rückseite des anderen Telefons an die Rückseite dieses Telefons.</string>
+    <string name="tap_ready_wifi">Beide Telefone müssen im selben WLAN sein.</string>
+    <string name="tap_ready_screen">Lass diesen Bildschirm an und entsperrt.</string>
+    <string name="tap_qr_label">Oder scanne diesen Code mit der Kamera des anderen Telefons.</string>
+    <string name="tap_limits">Ein Download oder zwei Minuten, dann endet es.</string>
+    <string name="tap_sent">Gesendet</string>
+    <string name="tap_sent_detail">Das andere Telefon hat das Bild.</string>
+    <string name="tap_stopped">Gestoppt</string>
+    <string name="tap_stopped_detail">Jetzt wird nichts geteilt.</string>
+    <string name="tap_nfc_off">NFC ist aus. Schalte NFC in den NFC-Einstellungen ein und komm dann zurück.</string>
+    <string name="tap_open_nfc">NFC-Einstellungen öffnen</string>
+    <string name="tap_no_wifi">Dieses Telefon hat keine WLAN-Adresse. Verbinde dich mit WLAN und komm dann zurück; mobile Daten sind dafür nicht möglich.</string>
+    <string name="tap_open_wifi">WLAN-Einstellungen öffnen</string>
+    <string name="tap_no_nfc">Dieses Telefon kann nicht per Berührung teilen.</string>
+    <string name="tap_failed">Das Bild konnte nicht vorbereitet werden.</string>
+    <string name="tap_stop">Stoppen</string>
+    <string name="tap_again">Erneut teilen</string>
+    <string name="tap_done">Fertig</string>
+    <string name="tap_cancel">Abbrechen</string>
+
+    <string name="receive_title">Per Berührung empfangen</string>
+    <string name="receive_setting_note">Ein Bild von einem anderen Telefon annehmen</string>
+    <string name="receive_ready">Halte die Rückseite dieses Telefons an die Rückseite des anderen Telefons, das „Per Berührung teilen“ anzeigen muss.</string>
+    <string name="receive_wifi">Beide Telefone müssen im selben WLAN sein. Dieser Bildschirm muss anbleiben.</string>
+    <string name="receive_getting">Das Bild wird empfangen.</string>
+    <string name="receive_saved">Gespeichert</string>
+    <string name="receive_saved_detail">Das Bild liegt dort, wo du es ablegen wolltest.</string>
+    <string name="receive_got">Bild empfangen</string>
+    <string name="receive_got_detail">Wähle, wo es gespeichert werden soll.</string>
+    <string name="receive_save">Speichern</string>
+    <string name="receive_open">Öffnen</string>
+    <string name="receive_again">Ein weiteres empfangen</string>
+    <string name="receive_nothing">Nichts wurde empfangen.</string>
+    <string name="receive_nothing_detail">Halte die Telefone wieder Rücken an Rücken und lass beide Bildschirme an.</string>
+    <string name="receive_not_wifi">Nicht im selben WLAN. Beide Telefone müssen im selben Netzwerk sein.</string>
+    <string name="receive_sender_stopped">Der Absender hat abgebrochen.</string>
+    <string name="receive_sender_stopped_detail">Starte „Per Berührung teilen“ auf dem anderen Telefon erneut und versuche es dann noch einmal.</string>
+    <string name="receive_too_big">Dieses Bild ist zu groß zum Empfangen.</string>
+    <string name="receive_not_picture">Das war kein Bild und wurde daher nicht behalten.</string>
+    <string name="receive_save_failed">Das Bild konnte nicht gespeichert werden.</string>
+    <string name="receive_try_again">Erneut versuchen</string>
+    <string name="receive_nfc_off">NFC ist aus. Schalte NFC in den NFC-Einstellungen ein und komm dann zurück.</string>
+    <string name="receive_no_nfc">Dieses Telefon kann nicht per Berührung empfangen.</string>
+    <string name="licences_back">Zurück</string>
+    <string name="licences_full_head">Vollständige Texte</string>
+    <string name="licences_full_gpl">GNU General Public License v3 (vollständiger Text)</string>
+    <string name="licences_full_apache">Apache License 2.0 (vollständiger Text)</string>
+    <string name="licences_full_mpl">Mozilla Public License 2.0 (vollständiger Text)</string>
+    <string name="licences_full_ofl">SIL Open Font License 1.1 (vollständiger Text)</string>
+    <!-- shared-about: contact row + privacy section (edit in /opt/projects/shared-about) -->
+    <string name="about_write_to">Schreib an %1$s</string>
+    <string name="about_no_mail_app">Es ist keine E-Mail-App installiert. Die Adresse lautet %1$s.</string>
+    <!-- shared-about: what a screen reader says for an About drawer, the heading passed in -->
+    <string name="about_open_drawer">%1$s öffnen</string>
+    <string name="about_close_drawer">%1$s schließen</string>
+    <string name="about_intro_head">Was sie tut</string>
+    <string name="about_contact_head">Kontakt</string>
+    <string name="about_links_head">Links</string>
+    <string name="privacy_who_title">Wer wir sind</string>
+    <string name="privacy_who">Diese App wird von wander wildwood hergestellt, einem unabhängigen Entwickler: eine Person, kein Unternehmen. Damit ist wander wildwood der Verantwortliche für alles, was die App selbst verarbeitet, und das ist sehr wenig. Was du eingibst, bleibt auf diesem Telefon. Das Einzige, was hinausgeht, sind die oben beschriebenen Anfragen: an deinen eigenen Immich- oder Nextcloud-Server nach der Liste deiner Alben oder Ordner und deren Bildern und, wenn du das Sichern einschaltest, nach den Bildern in den gewählten Ordnern; und bei „Per Berührung teilen“ ein Bild an ein Telefon im selben WLAN, bei „Per Berührung empfangen“ eine Anfrage an dieses Telefon nach seinem Bild. Beim Entwickler kommt nichts an.</string>
+    <string name="privacy_contact_title">Wie du uns erreichst</string>
+    <string name="privacy_contact">Schreib an email@wanderthe.dev, zu deinen Daten oder zu allem anderen.</string>
+    <string name="privacy_rights_title">Deine Rechte</string>
+    <string name="privacy_rights">Nach der DSGVO kannst du verlangen, die über dich gespeicherten Daten einzusehen, sie berichtigen oder löschen zu lassen, ihre Nutzung einzuschränken oder ihr zu widersprechen, eine Kopie mitzunehmen, eine Einwilligung zu widerrufen und dich bei einer Datenschutzbehörde zu beschweren. Da die App das Gespeicherte nur auf deinem Telefon hält, kannst du das meiste selbst tun: den Immich-Server vergessen oder dich in den Einstellungen von Nextcloud abmelden, was löscht, was von ihnen abgerufen wurde, die App-Daten in Androids Einstellungen löschen oder die App deinstallieren. Ein eigener Server ist deiner: Was er aufbewahrt, liegt bei dir.</string>
+    <string name="privacy_basis_title">Rechtsgrundlage und Speicherdauer</string>
+    <string name="privacy_basis">Die App liefert dem Entwickler keine personenbezogenen Daten, daher braucht der Entwickler dafür keine Rechtsgrundlage nach der DSGVO. Was die App auf diesem Telefon tut, tut sie für dich und deinen eigenen Gebrauch. Wenn sie einen Dienst oder Server kontaktiert, geschieht das zur Bereitstellung einer von dir genutzten Funktion (Art. 6 Abs. 1 lit. b DSGVO).</string>
+    <string name="privacy_kept">Was die App auf diesem Telefon speichert, bleibt, bis du es löschst, die App-Daten in Androids Einstellungen löschst oder die App deinstallierst. Was außerhalb der App gesichert, geteilt oder synchronisiert wird, bleibt dort, bis es dort entfernt wird. Wie lange ein Dienst oder Server eine Anfrage aufbewahrt, bestimmt, wer ihn betreibt.</string>
+    <string name="privacy_home">Wenn Home, der Launcher des Autors, auf dem Telefon installiert ist, folgt die App dessen Dunkelmodus-Schalter. Sie fragt Home nur, ob der Dunkelmodus aktiv ist, und die Antwort bleibt auf dem Telefon.</string>
+    <string name="legal_updated">Zuletzt aktualisiert am 29. Dezember 2026.</string>
+    <!-- /shared-about -->
+    <string name="settings_dark">Dunkelmodus</string>
+    <string name="page_arrow_previous">Vorherige Seite</string>
+    <string name="page_arrow_next">Nächste Seite</string>
+    <!-- The private album: pictures moved out of the phone's storage, opened with the screen lock. -->
+    <string name="private_title">Privat</string>
+    <string name="private_locked">Gesperrt</string>
+    <string name="private_unlock">Entsperren</string>
+    <string name="private_unlock_title">Private Bilder</string>
+    <!-- Button on the phone's fingerprint prompt: enter the PIN, pattern or password instead -->
+    <string name="private_use_screen_lock">Bildschirmsperre verwenden</string>
+    <string name="private_locked_explain">Private Bilder werden mit der Bildschirmsperre des Telefons geöffnet.</string>
+    <string name="private_empty">Hier ist noch nichts. Ein Bild zieht von seiner eigenen Seite hierher um, mit der Schaltfläche mit dem Schloss. Private Bilder werden nur in dieser App aufbewahrt: Deinstallierst du Bilder, werden sie gelöscht.</string>
+    <string name="private_uninstall_line">Nur in dieser App aufbewahrt: Deinstallierst du Bilder, werden sie gelöscht.</string>
+    <string name="private_need_screen_lock">Private Bilder werden mit der Bildschirmsperre des Telefons geöffnet, und dieses Telefon hat keine. Richte zuerst eine PIN, ein Muster oder ein Passwort in den Einstellungen des Telefons ein.</string>
+    <string name="private_need_screen_lock_short">Richte zuerst eine Bildschirmsperre in den Einstellungen des Telefons ein.</string>
+    <string name="private_lost">Die Bildschirmsperre des Telefons wurde ausgeschaltet, nachdem diese Bilder hierher gelegt wurden, und Android hat den Schlüssel, der sie öffnet, freigegeben. Sie können nicht mehr geöffnet werden.</string>
+    <string name="private_lost_short">Die privaten Bilder können nicht mehr geöffnet werden.</string>
+    <string name="private_move">Nach Privat verschieben</string>
+    <string name="private_move_armed">Nach Privat verschieben — beim Deinstallieren von Bilder werden private Bilder gelöscht; tippe erneut</string>
+    <string name="private_moved">Nach Privat verschoben</string>
+    <string name="private_move_failed">Dieses Bild konnte nicht verschoben werden. Es ist, wo es war.</string>
+    <string name="private_move_back">Zurückverschieben</string>
+    <string name="private_moved_back">Zurück auf das Telefon verschoben</string>
+    <string name="private_move_back_failed">Dieses Bild konnte nicht zurückverschoben werden. Es ist noch hier.</string>
+    <string name="private_delete_armed">Endgültig löschen — tippe erneut</string>
+</resources>
